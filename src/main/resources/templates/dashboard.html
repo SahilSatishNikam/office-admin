@@ -81,9 +81,9 @@
                             <h1 th:if="${userRoleAuthority == 'ROLE_VIDEO_DESIGNER'}">Video &amp; Motion Studio</h1>
                             <h1 th:if="${userRoleAuthority == 'ROLE_CREATOR'}">Creator Studio</h1>
                             <h1 th:if="${userRoleAuthority == null or userRoleAuthority == 'ROLE_ADMIN'}">Social Media Overview</h1>
-                            <span class="live-pill">
+                            <span class="live-pill" id="liveAutoSyncBadge" title="Real-time dynamic polling active (updates every 12s)">
                                 <span class="pulse-indicator"></span>
-                                <span>Live</span>
+                                <span>Live Auto-Sync</span>
                             </span>
                         </div>
                         <p class="banner-subtitle">

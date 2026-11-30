@@ -318,16 +318,37 @@ public class FolderService {
     @Transactional
     public DashboardFolder ensureCreatorStudioExists() {
         Optional<DashboardFolder> existing = folderRepository.findFirstByNameContainingIgnoreCase("Creator Studio");
+        DashboardFolder folder;
         if (existing.isPresent()) {
-            return existing.get();
+            folder = existing.get();
+        } else {
+            folder = new DashboardFolder(
+                    "Creator Studio",
+                    "Video hooks, script outlines, caption variations, and viral copy drafts",
+                    "#f97316",
+                    "creator"
+            );
+            folder = folderRepository.save(folder);
         }
-        DashboardFolder folder = new DashboardFolder(
-                "Creator Studio",
-                "Video hooks, script outlines, caption variations, and viral copy drafts",
-                "#f97316",
-                "creator"
-        );
-        return folderRepository.save(folder);
+
+        if (recordRepository.findByFolderIdOrderByCreatedAtDesc(folder.getId()).isEmpty()) {
+            recordRepository.save(new FolderRecord(folder, "SCRIPT", null,
+                    "High-Retention Video Hook Framework", "Short-Form Video Hook Blueprint",
+                    "Hook 1: 'Here is what 99% of developers get wrong about cloud automation...'\nHook 2: 'If you are still manually deploying, watch this.'\nCall to Action: 'Comment CODE for the open-source repo.'",
+                    "",
+                    "Copy", "Polished", "primary"));
+            recordRepository.save(new FolderRecord(folder, "COPY", null,
+                    "LinkedIn Founder Announcement Copy", "Long-Form Thought Leadership Post",
+                    "Story arc: The problem with fragmented social tooling -> What we learned from 100 customer interviews -> How CodeMetric solves it.\nIncludes 5 bulleted takeaway points and conversation-starter question.",
+                    "",
+                    "Copy", "Ready to Post", "success"));
+            recordRepository.save(new FolderRecord(folder, "DRAFT", null,
+                    "Viral Carousel Script: 5 Engineering Principles", "10-Slide Carousel Outline",
+                    "Slide 1: Speed is a feature.\nSlide 2: Simplicity scales.\nSlide 3: Observability over guesswork.\nSlide 4: Automate the mundane.\nSlide 5: Build in public.",
+                    "",
+                    "Copy", "Draft", "warning"));
+        }
+        return folder;
     }
 
     @Transactional(readOnly = true)

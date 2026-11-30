@@ -1501,6 +1501,25 @@ input, textarea, select {
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--text-primary);
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+@keyframes valuePulseAnim {
+    0% {
+        color: var(--primary);
+        transform: scale(1.06);
+    }
+    40% {
+        color: #10b981;
+    }
+    100% {
+        color: inherit;
+        transform: scale(1);
+    }
+}
+
+.metric-pulse {
+    animation: valuePulseAnim 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .metric-trend {

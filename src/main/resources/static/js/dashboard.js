@@ -161,15 +161,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Dynamic Chart Data Fetcher
-    function fetchFollowerGrowthData(period) {
-        fetch(`/api/dashboard/charts/follower-growth?period=${encodeURIComponent(period)}`)
+    function fetchFollowerGrowthData(period, updateMode = 'active') {
+        const p = period || (document.querySelector('#timeframeSelector .time-tab.active')?.getAttribute('data-period') || '30d');
+        return fetch(`/api/dashboard/charts/follower-growth?period=${encodeURIComponent(p)}`)
             .then(res => res.json())
             .then(data => {
                 if (followerGrowthChart && data.labels) {
                     followerGrowthChart.data.labels = data.labels;
                     followerGrowthChart.data.datasets[0].data = data.currentPeriod;
                     followerGrowthChart.data.datasets[1].data = data.previousPeriod;
-                    followerGrowthChart.update('active');
+                    followerGrowthChart.update(updateMode);
                 }
             })
             .catch(err => console.warn('Could not fetch chart data:', err));
@@ -182,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
             timeframeButtons.forEach(btn => btn.classList.remove('active'));
             this.classList.add('active');
             const period = this.getAttribute('data-period');
-            fetchFollowerGrowthData(period);
+            fetchFollowerGrowthData(period, 'active');
         });
     });
 
@@ -190,11 +191,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // 2. Chart.js: Dynamic Engagement Overview Bar Chart
     // -------------------------------------------------------------------------
     const engagementCanvas = document.getElementById('engagementOverviewChart');
+    let engagementOverviewChart = null;
 
     if (engagementCanvas && typeof Chart !== 'undefined') {
         const engCtx = engagementCanvas.getContext('2d');
 
-        const engChart = new Chart(engCtx, {
+        engagementOverviewChart = new Chart(engCtx, {
             type: 'bar',
             data: {
                 labels: [],
@@ -265,78 +267,117 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // Fetch dynamic weekly numbers
-        fetch('/api/dashboard/charts/engagement')
+        // Initial fetch for dynamic weekly numbers
+        fetchEngagementData('active');
+    }
+
+    function fetchEngagementData(updateMode = 'none') {
+        if (!engagementOverviewChart) return Promise.resolve();
+        return fetch('/api/dashboard/charts/engagement')
             .then(r => r.json())
             .then(data => {
                 if (data && data.labels) {
-                    engChart.data.labels = data.labels;
-                    engChart.data.datasets[0].data = data.likes;
-                    engChart.data.datasets[1].data = data.comments;
-                    engChart.data.datasets[2].data = data.shares;
-                    engChart.update();
+                    engagementOverviewChart.data.labels = data.labels;
+                    engagementOverviewChart.data.datasets[0].data = data.likes;
+                    engagementOverviewChart.data.datasets[1].data = data.comments;
+                    engagementOverviewChart.data.datasets[2].data = data.shares;
+                    engagementOverviewChart.update(updateMode);
                 }
             })
             .catch(() => {});
     }
+    window.fetchEngagementData = fetchEngagementData;
 
     // -------------------------------------------------------------------------
-    // 3. Live Stats Synchronization (Live Sync Button)
+    // 3. Live Dynamic Stats Synchronization & Background Polling
     // -------------------------------------------------------------------------
     const refreshStatsBtn = document.getElementById('refreshStatsBtn');
 
-    function syncLiveStats() {
-        if (refreshStatsBtn) {
+    function animateValueChange(el, newValue) {
+        if (!el || !newValue) return;
+        if (el.textContent !== String(newValue)) {
+            el.textContent = newValue;
+            el.classList.add('metric-pulse');
+            setTimeout(() => el.classList.remove('metric-pulse'), 1200);
+        }
+    }
+
+    function applyStatsToDom(stats) {
+        if (!stats) return;
+
+        const totalFollowersEl = document.getElementById('statTotalFollowers');
+        const totalEngagementEl = document.getElementById('statTotalEngagement');
+        const publishedPostsEl = document.getElementById('statPublishedPosts');
+        const scheduledPostsEl = document.getElementById('statScheduledPosts');
+        const queueBadgeText = document.getElementById('queueBadgeText');
+        const netGrowthBadge = document.getElementById('netGrowthBadge');
+        const statOrganic = document.getElementById('statOrganic');
+        const statPaid = document.getElementById('statPaid');
+        const statPeak = document.getElementById('statPeak');
+        const statLikes = document.getElementById('statLikes');
+        const statComments = document.getElementById('statComments');
+        const statShares = document.getElementById('statShares');
+
+        animateValueChange(totalFollowersEl, stats.totalFollowers);
+        animateValueChange(totalEngagementEl, stats.totalEngagement);
+        animateValueChange(publishedPostsEl, stats.publishedPosts);
+        animateValueChange(scheduledPostsEl, stats.scheduledPosts);
+
+        if (queueBadgeText) queueBadgeText.textContent = `${stats.scheduledPosts} Queued`;
+        if (netGrowthBadge && stats.netGrowth) netGrowthBadge.textContent = stats.netGrowth;
+        if (statOrganic && stats.organicGrowth) statOrganic.textContent = stats.organicGrowth;
+        if (statPaid && stats.paidGrowth) statPaid.textContent = stats.paidGrowth;
+        if (statPeak && stats.peakDay) statPeak.textContent = stats.peakDay;
+        if (statLikes && stats.totalLikes) animateValueChange(statLikes, stats.totalLikes);
+        if (statComments && stats.totalComments) animateValueChange(statComments, stats.totalComments);
+        if (statShares && stats.totalShares) animateValueChange(statShares, stats.totalShares);
+    }
+
+    function syncLiveStats(silent = false) {
+        if (refreshStatsBtn && !silent) {
             refreshStatsBtn.classList.add('syncing');
             const icon = refreshStatsBtn.querySelector('svg');
             if (icon) icon.classList.add('spin');
         }
 
-        fetch('/api/dashboard/stats')
+        const endpoint = !silent ? '/api/dashboard/sync-live' : '/api/dashboard/stats';
+        const method = !silent ? 'POST' : 'GET';
+        const options = {
+            method: method,
+            headers: !silent ? getCsrfHeaders() : {}
+        };
+
+        return fetch(endpoint, options)
             .then(res => res.json())
-            .then(stats => {
-                const totalFollowersEl = document.getElementById('statTotalFollowers');
-                const totalEngagementEl = document.getElementById('statTotalEngagement');
-                const publishedPostsEl = document.getElementById('statPublishedPosts');
-                const scheduledPostsEl = document.getElementById('statScheduledPosts');
-                const queueBadgeText = document.getElementById('queueBadgeText');
-                const netGrowthBadge = document.getElementById('netGrowthBadge');
-                const statOrganic = document.getElementById('statOrganic');
-                const statPaid = document.getElementById('statPaid');
-                const statPeak = document.getElementById('statPeak');
-                const statLikes = document.getElementById('statLikes');
-                const statComments = document.getElementById('statComments');
-                const statShares = document.getElementById('statShares');
+            .then(payload => {
+                const stats = payload.stats || payload;
+                applyStatsToDom(stats);
 
-                if (totalFollowersEl && stats.totalFollowers) totalFollowersEl.textContent = stats.totalFollowers;
-                if (totalEngagementEl && stats.totalEngagement) totalEngagementEl.textContent = stats.totalEngagement;
-                if (publishedPostsEl) publishedPostsEl.textContent = stats.publishedPosts;
-                if (scheduledPostsEl) scheduledPostsEl.textContent = stats.scheduledPosts;
-                if (queueBadgeText) queueBadgeText.textContent = `${stats.scheduledPosts} Queued`;
-                if (netGrowthBadge && stats.netGrowth) netGrowthBadge.textContent = stats.netGrowth;
-                if (statOrganic && stats.organicGrowth) statOrganic.textContent = stats.organicGrowth;
-                if (statPaid && stats.paidGrowth) statPaid.textContent = stats.paidGrowth;
-                if (statPeak && stats.peakDay) statPeak.textContent = stats.peakDay;
-                if (statLikes && stats.totalLikes) statLikes.textContent = stats.totalLikes;
-                if (statComments && stats.totalComments) statComments.textContent = stats.totalComments;
-                if (statShares && stats.totalShares) statShares.textContent = stats.totalShares;
-
-                // Also refresh charts and post lists
+                // Silently refresh chart curves and weekly engagement
                 const activeTimeTab = document.querySelector('#timeframeSelector .time-tab.active');
                 const period = activeTimeTab ? activeTimeTab.getAttribute('data-period') : '30d';
-                fetchFollowerGrowthData(period);
-                if (typeof fetchEngagementData === 'function') fetchEngagementData();
-                fetchRecentPosts();
-                fetchScheduledPosts();
+                fetchFollowerGrowthData(period, 'none');
+                fetchEngagementData('none');
 
-                showToast('Live metrics synchronized successfully!', 'success');
+                // Dynamic background updates for lists and notifications
+                if (typeof updateNotificationBadgeFromApi === 'function') {
+                    updateNotificationBadgeFromApi();
+                }
+
+                if (!silent) {
+                    fetchRecentPosts();
+                    fetchScheduledPosts();
+                    showToast('Live metrics refreshed & organic engagement boosted!', 'success');
+                }
             })
             .catch(err => {
-                console.error('Failed to sync live stats:', err);
-                showToast('Failed to sync live stats.', 'error');
+                if (!silent) {
+                    console.error('Failed to sync live stats:', err);
+                    showToast('Failed to sync live stats.', 'error');
+                }
             })
             .finally(() => {
-                if (refreshStatsBtn) {
+                if (refreshStatsBtn && !silent) {
                     refreshStatsBtn.classList.remove('syncing');
                     const icon = refreshStatsBtn.querySelector('svg');
                     if (icon) icon.classList.remove('spin');
@@ -345,7 +386,23 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (refreshStatsBtn) {
-        refreshStatsBtn.addEventListener('click', syncLiveStats);
+        refreshStatsBtn.addEventListener('click', () => syncLiveStats(false));
+    }
+
+    // Dynamic Live Background Polling: updates every 12 seconds
+    let livePollingTimer = setInterval(() => {
+        syncLiveStats(true);
+    }, 12000);
+
+    function updateNotificationBadgeFromApi() {
+        fetch('/api/dashboard/notifications')
+            .then(res => res.json())
+            .then(data => {
+                if (data && typeof data.unreadCount === 'number') {
+                    updateNotificationBadge(data.unreadCount);
+                }
+            })
+            .catch(() => {});
     }
 
     // -------------------------------------------------------------------------

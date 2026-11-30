@@ -19,11 +19,34 @@ public class DashboardApiController {
 
     private final DashboardService dashboardService;
     private final com.company.office_admin.service.NotificationDeliveryService deliveryService;
+    private final com.company.office_admin.service.DynamicSimulationService dynamicSimulationService;
 
     public DashboardApiController(DashboardService dashboardService,
-                                  com.company.office_admin.service.NotificationDeliveryService deliveryService) {
+                                  com.company.office_admin.service.NotificationDeliveryService deliveryService,
+                                  com.company.office_admin.service.DynamicSimulationService dynamicSimulationService) {
         this.dashboardService = dashboardService;
         this.deliveryService = deliveryService;
+        this.dynamicSimulationService = dynamicSimulationService;
+    }
+
+    @PostMapping("/sync-live")
+    public ResponseEntity<Map<String, Object>> syncLiveAndBoost() {
+        DashboardStatsDto stats = dynamicSimulationService.boostLiveActivity();
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Live metrics boosted and synchronized successfully!",
+                "stats", stats
+        ));
+    }
+
+    @PostMapping("/simulate-activity")
+    public ResponseEntity<Map<String, Object>> simulateActivity() {
+        DashboardStatsDto stats = dynamicSimulationService.boostLiveActivity();
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Live activity simulation cycle executed!",
+                "stats", stats
+        ));
     }
 
     @GetMapping("/stats")
