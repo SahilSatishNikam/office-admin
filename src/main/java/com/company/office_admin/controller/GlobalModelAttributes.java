@@ -58,20 +58,29 @@ public class GlobalModelAttributes {
 
             userRole = switch (userRoleAuthority) {
                 case "ROLE_ADMIN" -> "Master Admin";
-                case "ROLE_DESIGNER" -> "Creative Designer";
+                case "ROLE_GRAPHIC_DESIGNER", "ROLE_DESIGNER" -> "Graphic Designer";
+                case "ROLE_VIDEO_DESIGNER" -> "Video & Motion Designer";
                 case "ROLE_CREATOR" -> "Content Creator";
                 default -> (currentUser != null && currentUser.getRole() != null) ? currentUser.getRole() : "Team Member";
             };
         }
+
+        boolean isAdmin = "ROLE_ADMIN".equals(userRoleAuthority);
+        boolean isGraphicDesigner = "ROLE_GRAPHIC_DESIGNER".equals(userRoleAuthority) || "ROLE_DESIGNER".equals(userRoleAuthority);
+        boolean isVideoDesigner = "ROLE_VIDEO_DESIGNER".equals(userRoleAuthority);
+        boolean isDesigner = isGraphicDesigner || isVideoDesigner;
+        boolean isCreator = "ROLE_CREATOR".equals(userRoleAuthority);
 
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("userLogin", userLogin);
         model.addAttribute("userName", userName);
         model.addAttribute("userRole", userRole);
         model.addAttribute("userRoleAuthority", userRoleAuthority);
-        model.addAttribute("isAdmin", "ROLE_ADMIN".equals(userRoleAuthority));
-        model.addAttribute("isDesigner", "ROLE_DESIGNER".equals(userRoleAuthority));
-        model.addAttribute("isCreator", "ROLE_CREATOR".equals(userRoleAuthority));
+        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute("isGraphicDesigner", isGraphicDesigner);
+        model.addAttribute("isVideoDesigner", isVideoDesigner);
+        model.addAttribute("isDesigner", isDesigner);
+        model.addAttribute("isCreator", isCreator);
         model.addAttribute("userEmail", userEmail);
         model.addAttribute("userInitials", userInitials);
 

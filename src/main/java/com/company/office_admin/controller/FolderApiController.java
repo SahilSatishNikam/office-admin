@@ -33,21 +33,42 @@ public class FolderApiController {
         return ResponseEntity.ok(folderService.toFolderDto(created));
     }
 
-    @GetMapping("/designer")
-    public ResponseEntity<Map<String, Object>> getDesignerVault() {
-        DashboardFolder folder = folderService.getDesignerFolder();
-        List<FolderRecordDto> records = folderService.getDesignerRecords();
+    @GetMapping({"/graphics", "/designer"})
+    public ResponseEntity<Map<String, Object>> getGraphicStudio() {
+        DashboardFolder folder = folderService.getGraphicFolder();
+        List<FolderRecordDto> records = folderService.getGraphicRecords();
         return ResponseEntity.ok(Map.of(
                 "folder", folderService.toFolderDto(folder),
                 "records", records
         ));
     }
 
-    @PostMapping("/designer/records")
-    public ResponseEntity<FolderRecordDto> addDesignerRecord(@RequestBody AddRecordRequest request) {
-        DashboardFolder folder = folderService.getDesignerFolder();
+    @PostMapping({"/graphics/records", "/designer/records"})
+    public ResponseEntity<FolderRecordDto> addGraphicRecord(@RequestBody AddRecordRequest request) {
+        DashboardFolder folder = folderService.getGraphicFolder();
         if (request.getItemType() == null || request.getItemType().isBlank()) {
-            request.setItemType("DESIGN_ASSET");
+            request.setItemType("GRAPHIC_ASSET");
+        }
+        return folderService.addRecord(folder.getId(), request)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.badRequest().build());
+    }
+
+    @GetMapping("/video")
+    public ResponseEntity<Map<String, Object>> getVideoStudio() {
+        DashboardFolder folder = folderService.getVideoFolder();
+        List<FolderRecordDto> records = folderService.getVideoRecords();
+        return ResponseEntity.ok(Map.of(
+                "folder", folderService.toFolderDto(folder),
+                "records", records
+        ));
+    }
+
+    @PostMapping("/video/records")
+    public ResponseEntity<FolderRecordDto> addVideoRecord(@RequestBody AddRecordRequest request) {
+        DashboardFolder folder = folderService.getVideoFolder();
+        if (request.getItemType() == null || request.getItemType().isBlank()) {
+            request.setItemType("VIDEO_ASSET");
         }
         return folderService.addRecord(folder.getId(), request)
                 .map(ResponseEntity::ok)

@@ -32,8 +32,9 @@ public class DashboardController {
         List<SocialPost> recentPosts = dashboardService.getRecentPosts("all");
         List<SocialPost> scheduledPosts = dashboardService.getUpcomingScheduledPosts();
 
-        String pageTitle = "ROLE_DESIGNER".equals(role) ? "Designer Studio Vault" :
-                ("ROLE_CREATOR".equals(role) ? "Content Creator Studio" : "Social Media Manager Dashboard");
+        String pageTitle = ("ROLE_GRAPHIC_DESIGNER".equals(role) || "ROLE_DESIGNER".equals(role)) ? "Graphic Design Studio" :
+                ("ROLE_VIDEO_DESIGNER".equals(role) ? "Video & Motion Studio" :
+                ("ROLE_CREATOR".equals(role) ? "Content Creator Studio" : "Social Media Manager Dashboard"));
 
         model.addAttribute("pageTitle", pageTitle);
         model.addAttribute("activeMenu", "overview");
@@ -42,6 +43,10 @@ public class DashboardController {
         model.addAttribute("recentPosts", recentPosts);
         model.addAttribute("scheduledPosts", scheduledPosts);
         model.addAttribute("folders", folderService.getAllFolders());
+        model.addAttribute("graphicFolder", folderService.getGraphicFolder());
+        model.addAttribute("graphicRecords", folderService.getGraphicRecords());
+        model.addAttribute("videoFolder", folderService.getVideoFolder());
+        model.addAttribute("videoRecords", folderService.getVideoRecords());
         model.addAttribute("designerFolder", folderService.getDesignerFolder());
         model.addAttribute("designerRecords", folderService.getDesignerRecords());
         model.addAttribute("creatorFolder", folderService.getCreatorFolder());

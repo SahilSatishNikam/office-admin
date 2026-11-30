@@ -43,15 +43,25 @@
                 </svg>
                 <span class="btn-text">Create Post</span>
             </button>
-            <button th:if="${userRoleAuthority == 'ROLE_DESIGNER'}"
-                    type="button" class="btn btn-primary create-post-btn btn-designer-accent" id="navAddDesignerBtn"
-                    onclick="const m = document.getElementById('addDesignerAssetModal'); if(m){ m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }">
+            <button th:if="${userRoleAuthority == 'ROLE_GRAPHIC_DESIGNER' or userRoleAuthority == 'ROLE_DESIGNER'}"
+                    type="button" class="btn btn-primary create-post-btn btn-designer-accent" id="navAddGraphicBtn"
+                    onclick="const m = document.getElementById('addGraphicAssetModal') || document.getElementById('addDesignerAssetModal'); if(m){ m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                     stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                <span class="btn-text">Add Asset</span>
+                <span class="btn-text">Add Graphic</span>
+            </button>
+            <button th:if="${userRoleAuthority == 'ROLE_VIDEO_DESIGNER'}"
+                    type="button" class="btn btn-primary create-post-btn" style="background: linear-gradient(135deg, #7c3aed, #8b5cf6);" id="navAddVideoBtn"
+                    onclick="const m = document.getElementById('addVideoAssetModal'); if(m){ m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span class="btn-text">Add Video</span>
             </button>
 
             <!-- Dark / Light Theme Toggle Button -->

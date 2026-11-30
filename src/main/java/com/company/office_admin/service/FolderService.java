@@ -39,7 +39,8 @@ public class FolderService {
     @PostConstruct
     public void init() {
         seedDefaultFoldersIfEmpty();
-        ensureDesignerVaultExists();
+        ensureGraphicStudioExists();
+        ensureVideoStudioExists();
         ensureCreatorStudioExists();
     }
 
@@ -227,18 +228,91 @@ public class FolderService {
     }
 
     @Transactional
-    public DashboardFolder ensureDesignerVaultExists() {
-        Optional<DashboardFolder> existing = folderRepository.findFirstByNameContainingIgnoreCase("Designer Vault");
+    public DashboardFolder ensureGraphicStudioExists() {
+        Optional<DashboardFolder> existing = folderRepository.findFirstByNameContainingIgnoreCase("Graphic Studio");
+        DashboardFolder folder;
         if (existing.isPresent()) {
-            return existing.get();
+            folder = existing.get();
+        } else {
+            // Fallback check for previously created Designer Vault
+            Optional<DashboardFolder> legacy = folderRepository.findFirstByNameContainingIgnoreCase("Designer Vault");
+            if (legacy.isPresent()) {
+                folder = legacy.get();
+                folder.setName("Graphic Studio");
+                folder.setDescription("Feed carousels, social banners, infographics, YouTube thumbnails, and brand kits");
+                folder.setColor("#ec4899");
+                folder.setIcon("palette");
+                folder = folderRepository.save(folder);
+            } else {
+                folder = new DashboardFolder(
+                        "Graphic Studio",
+                        "Feed carousels, social banners, infographics, YouTube thumbnails, and brand kits",
+                        "#ec4899",
+                        "palette"
+                );
+                folder = folderRepository.save(folder);
+            }
         }
-        DashboardFolder folder = new DashboardFolder(
-                "Designer Vault",
-                "Graphics, banner mockups, Figma assets, and brand design kits",
-                "#ec4899",
-                "palette"
-        );
-        return folderRepository.save(folder);
+
+        if (recordRepository.findByFolderIdOrderByCreatedAtDesc(folder.getId()).isEmpty()) {
+            recordRepository.save(new FolderRecord(folder, "CAROUSEL", null,
+                    "Product Roadmap Carousel (1080x1080)", "5-Slide LinkedIn & IG Carousel",
+                    "Palette: Indigo & Slate. Slide 1: Hook, Slide 2-4: Key Features, Slide 5: CTA",
+                    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80",
+                    "Image", "Approved", "success"));
+            recordRepository.save(new FolderRecord(folder, "BANNER", null,
+                    "Q1 Milestone Announcement Banner (1200x628)", "Landscape Feed & Newsletter Banner",
+                    "Dimensions: 1200x628. Includes vector badges and dark/light logo variations",
+                    "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&q=80",
+                    "Image", "Ready", "primary"));
+            recordRepository.save(new FolderRecord(folder, "THUMBNAIL", null,
+                    "YouTube Tech Deep-Dive Thumbnail (1280x720)", "High-CTR 16:9 Video Thumbnail",
+                    "Bold typography, high contrast cutouts, optimized for mobile YouTube app",
+                    "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80",
+                    "Image", "In Review", "warning"));
+        }
+        return folder;
+    }
+
+    @Transactional
+    public DashboardFolder ensureVideoStudioExists() {
+        Optional<DashboardFolder> existing = folderRepository.findFirstByNameContainingIgnoreCase("Video");
+        DashboardFolder folder;
+        if (existing.isPresent()) {
+            folder = existing.get();
+        } else {
+            folder = new DashboardFolder(
+                    "Video & Motion Studio",
+                    "Instagram Reels, TikToks, YouTube Shorts, motion animations, and video cuts",
+                    "#8b5cf6",
+                    "film"
+            );
+            folder = folderRepository.save(folder);
+        }
+
+        if (recordRepository.findByFolderIdOrderByCreatedAtDesc(folder.getId()).isEmpty()) {
+            recordRepository.save(new FolderRecord(folder, "REEL", null,
+                    "Feature Spotlight Reel (9:16 Vertical)", "1080x1920 | 28s | Fast-Paced Cut",
+                    "Hook: 'Stop spending 4 hours scheduling posts...' Trending lofi audio overlay",
+                    "https://assets.mixkit.co/videos/preview/mixkit-software-developer-working-on-code-screen-close-up-43093-large.mp4",
+                    "Video", "Reel / 9:16", "purple"));
+            recordRepository.save(new FolderRecord(folder, "MOTION", null,
+                    "Animated Logo Intro Sting & Outro", "1080x1920 (9:16) & 1920x1080 (16:9)",
+                    "3-second 60fps kinetic typography sting with transparent alpha channel",
+                    "https://assets.mixkit.co/videos/preview/mixkit-hands-holding-a-smartphone-with-a-green-screen-42999-large.mp4",
+                    "Video", "Shorts", "primary"));
+            recordRepository.save(new FolderRecord(folder, "BROLL", null,
+                    "Workspace Coffee & Keyboard B-Roll", "4K 60fps Slow-Motion Overlay Footage",
+                    "Aesthetic office aesthetic for voiceover background and text overlays",
+                    "https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-laptop-keyboard-42981-large.mp4",
+                    "Video", "B-Roll", "info"));
+        }
+        return folder;
+    }
+
+    @Transactional
+    public DashboardFolder ensureDesignerVaultExists() {
+        return ensureGraphicStudioExists();
     }
 
     @Transactional
@@ -257,9 +331,20 @@ public class FolderService {
     }
 
     @Transactional(readOnly = true)
-    public List<FolderRecordDto> getDesignerRecords() {
-        DashboardFolder folder = ensureDesignerVaultExists();
+    public List<FolderRecordDto> getGraphicRecords() {
+        DashboardFolder folder = ensureGraphicStudioExists();
         return getFolderRecords(folder.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<FolderRecordDto> getVideoRecords() {
+        DashboardFolder folder = ensureVideoStudioExists();
+        return getFolderRecords(folder.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<FolderRecordDto> getDesignerRecords() {
+        return getGraphicRecords();
     }
 
     @Transactional(readOnly = true)
@@ -269,8 +354,18 @@ public class FolderService {
     }
 
     @Transactional(readOnly = true)
+    public DashboardFolder getGraphicFolder() {
+        return ensureGraphicStudioExists();
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardFolder getVideoFolder() {
+        return ensureVideoStudioExists();
+    }
+
+    @Transactional(readOnly = true)
     public DashboardFolder getDesignerFolder() {
-        return ensureDesignerVaultExists();
+        return ensureGraphicStudioExists();
     }
 
     @Transactional(readOnly = true)

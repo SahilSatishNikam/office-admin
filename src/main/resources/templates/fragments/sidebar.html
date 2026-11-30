@@ -24,7 +24,7 @@
 
     <!-- Navigation Section -->
     <div class="sidebar-nav-container">
-        <div class="nav-section-label" th:text="${userRoleAuthority == 'ROLE_DESIGNER' ? 'DESIGNER WORKSPACE' : (userRoleAuthority == 'ROLE_CREATOR' ? 'CREATOR WORKSPACE' : 'MAIN MENU')}">MAIN MENU</div>
+        <div class="nav-section-label" th:text="${(userRoleAuthority == 'ROLE_GRAPHIC_DESIGNER' or userRoleAuthority == 'ROLE_DESIGNER') ? 'GRAPHIC WORKSPACE' : (userRoleAuthority == 'ROLE_VIDEO_DESIGNER' ? 'VIDEO WORKSPACE' : (userRoleAuthority == 'ROLE_CREATOR' ? 'CREATOR WORKSPACE' : 'MAIN MENU'))}">MAIN MENU</div>
         <nav class="sidebar-nav">
             <!-- 1. Overview -->
             <a th:href="@{/dashboard}" 
@@ -42,9 +42,9 @@
                 <span class="nav-pill" th:if="${activeMenu == 'overview'}">Live</span>
             </a>
 
-            <!-- 2. Designer Vault (Promoted for Designer) -->
-            <a th:if="${userRoleAuthority == null or userRoleAuthority == 'ROLE_ADMIN' or userRoleAuthority == 'ROLE_DESIGNER'}"
-               th:href="@{/dashboard#designerVaultSection}" 
+            <!-- 2. Graphic Studio (Promoted for Graphic Designer) -->
+            <a th:if="${userRoleAuthority == null or userRoleAuthority == 'ROLE_ADMIN' or userRoleAuthority == 'ROLE_GRAPHIC_DESIGNER' or userRoleAuthority == 'ROLE_DESIGNER'}"
+               th:href="@{/dashboard#graphicStudioSection}" 
                class="nav-item">
                 <span class="nav-icon-wrapper" style="color: #ec4899;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -55,11 +55,25 @@
                         <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"></path>
                     </svg>
                 </span>
-                <span class="nav-label">Designer Vault</span>
-                <span class="nav-pill" style="background: rgba(236,72,153,0.15); color: #ec4899; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px;">Assets</span>
+                <span class="nav-label">Graphic Studio</span>
+                <span class="nav-pill" style="background: rgba(236,72,153,0.15); color: #ec4899; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px;">Graphics</span>
             </a>
 
-            <!-- 3. Creator Studio (Promoted for Creator) -->
+            <!-- 3. Video Studio (Promoted for Video & Motion Designer) -->
+            <a th:if="${userRoleAuthority == null or userRoleAuthority == 'ROLE_ADMIN' or userRoleAuthority == 'ROLE_VIDEO_DESIGNER'}"
+               th:href="@{/dashboard#videoStudioSection}" 
+               class="nav-item">
+                <span class="nav-icon-wrapper" style="color: #8b5cf6;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    </svg>
+                </span>
+                <span class="nav-label">Video Studio</span>
+                <span class="nav-pill" style="background: rgba(139,92,246,0.15); color: #8b5cf6; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px;">Reels</span>
+            </a>
+
+            <!-- 4. Creator Studio (Promoted for Creator) -->
             <a th:if="${userRoleAuthority == null or userRoleAuthority == 'ROLE_ADMIN' or userRoleAuthority == 'ROLE_CREATOR'}"
                th:href="@{/dashboard#creatorStudioSection}" 
                class="nav-item">

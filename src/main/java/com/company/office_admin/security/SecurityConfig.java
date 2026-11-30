@@ -39,13 +39,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/dashboard/posts/*", "/api/folders/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/folders/*").hasRole("ADMIN")
                 
-                // 3. Designer Access (Designer Vault)
-                .requestMatchers("/api/folders/designer/**").hasAnyRole("ADMIN", "DESIGNER")
+                // 3. Graphic Designer Access (Graphic Studio & Assets)
+                .requestMatchers("/api/folders/graphics/**", "/api/folders/designer/**").hasAnyRole("ADMIN", "GRAPHIC_DESIGNER", "DESIGNER")
                 
-                // 4. Creator Access (Creator Studio & AI Copilot)
+                // 4. Video & Motion Designer Access (Video Studio, Reels & Shorts)
+                .requestMatchers("/api/folders/video/**").hasAnyRole("ADMIN", "VIDEO_DESIGNER")
+                
+                // 5. Creator Access (Creator Studio & AI Copilot)
                 .requestMatchers("/api/folders/creator/**", "/api/ai/**").hasAnyRole("ADMIN", "CREATOR")
                 
-                // 5. Common dashboard, calendar, content browsing, and general API endpoints
+                // 6. Common dashboard, calendar, content browsing, and general API endpoints
                 .requestMatchers("/", "/dashboard", "/content", "/calendar", "/api/**").authenticated()
                 .anyRequest().authenticated()
             )

@@ -2729,18 +2729,18 @@ document.addEventListener('DOMContentLoaded', function () {
     initMediaAttachment();
 
     // -------------------------------------------------------------------------
-    // Designer Vault: Graphics, Mockups, Brand Kits (Single-Admin Managed)
+    // Graphic Studio: Carousels, Banners, Thumbnails, Brand Kits
     // -------------------------------------------------------------------------
     function initDesignerVault() {
-        const designerAssetsGrid = document.getElementById('designerAssetsGrid');
-        const designerAssetCountBadge = document.getElementById('designerAssetCountBadge');
-        const btnOpenAddDesignerModal = document.getElementById('btnOpenAddDesignerModal');
+        const designerAssetsGrid = document.getElementById('graphicAssetsGrid') || document.getElementById('designerAssetsGrid');
+        const designerAssetCountBadge = document.getElementById('graphicAssetCountBadge') || document.getElementById('designerAssetCountBadge');
+        const btnOpenAddDesignerModal = document.getElementById('btnOpenAddGraphicModal') || document.getElementById('btnOpenAddDesignerModal');
         const addDesignerAssetModal = document.getElementById('addDesignerAssetModal');
         const closeDesignerModalBtn = document.getElementById('closeDesignerModalBtn');
         const cancelDesignerModalBtn = document.getElementById('cancelDesignerModalBtn');
         const addDesignerAssetForm = document.getElementById('addDesignerAssetForm');
-        const btnExploreDesignerFolder = document.getElementById('btnExploreDesignerFolder');
-        const filterPills = document.querySelectorAll('#designerFilterPills .studio-pill');
+        const btnExploreDesignerFolder = document.getElementById('btnExploreGraphicFolder') || document.getElementById('btnExploreDesignerFolder');
+        const filterPills = document.querySelectorAll('#graphicFilterPills .studio-pill, #designerFilterPills .studio-pill');
 
         const designerMediaFileInput = document.getElementById('designerMediaFileInput');
         const designerMediaDropzone = document.getElementById('designerMediaDropzone');
@@ -2761,29 +2761,31 @@ document.addEventListener('DOMContentLoaded', function () {
         async function fetchDesignerAssets() {
             if (!designerAssetsGrid) return;
             try {
-                const res = await fetch('/api/folders/designer', { headers: getCsrfHeaders() });
-                if (!res.ok) throw new Error('Failed to fetch designer vault');
+                const res = await fetch('/api/folders/graphics', { headers: getCsrfHeaders() });
+                if (!res.ok) throw new Error('Failed to fetch graphic studio');
                 const data = await res.json();
                 currentDesignerFolder = data.folder;
                 allDesignerRecords = data.records || [];
                 if (designerAssetCountBadge) {
-                    designerAssetCountBadge.textContent = `${allDesignerRecords.length} ${allDesignerRecords.length === 1 ? 'Asset' : 'Assets'}`;
+                    designerAssetCountBadge.textContent = `${allDesignerRecords.length} ${allDesignerRecords.length === 1 ? 'Graphic' : 'Graphics'}`;
                 }
                 renderDesignerGrid();
             } catch (err) {
-                console.error('Error loading designer assets:', err);
+                console.error('Error loading graphic assets:', err);
             }
         }
 
         function renderDesignerGrid() {
             if (!designerAssetsGrid) return;
             let list = allDesignerRecords;
-            if (activeFilter === 'mockup') {
-                list = allDesignerRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('mockup')) || (r.title && r.title.toLowerCase().includes('mockup')));
+            if (activeFilter === 'carousel') {
+                list = allDesignerRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('carousel')) || (r.badge && r.badge.toLowerCase().includes('carousel')) || (r.title && r.title.toLowerCase().includes('carousel')));
             } else if (activeFilter === 'banner') {
-                list = allDesignerRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('banner')) || (r.title && r.title.toLowerCase().includes('banner')));
-            } else if (activeFilter === 'kit') {
-                list = allDesignerRecords.filter(r => (r.itemType && (r.itemType.toLowerCase().includes('kit') || r.itemType.toLowerCase().includes('figma'))) || (r.title && r.title.toLowerCase().includes('kit')));
+                list = allDesignerRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('banner')) || (r.badge && r.badge.toLowerCase().includes('banner')) || (r.title && r.title.toLowerCase().includes('banner')));
+            } else if (activeFilter === 'thumbnail') {
+                list = allDesignerRecords.filter(r => (r.itemType && (r.itemType.toLowerCase().includes('thumbnail') || r.itemType.toLowerCase().includes('thumb'))) || (r.badge && r.badge.toLowerCase().includes('thumbnail')) || (r.title && r.title.toLowerCase().includes('thumbnail')));
+            } else if (activeFilter === 'mockup' || activeFilter === 'kit') {
+                list = allDesignerRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes(activeFilter)) || (r.title && r.title.toLowerCase().includes(activeFilter)));
             }
 
             if (list.length === 0) {
@@ -2794,10 +2796,12 @@ document.addEventListener('DOMContentLoaded', function () {
                             <line x1="12" y1="8" x2="12" y2="12"></line>
                             <line x1="12" y1="16" x2="12.01" y2="16"></line>
                         </svg>
-                        <p style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">No designer assets found</p>
-                        <p style="font-size: 12px; margin: 0;">Click "+ Add Asset" above to store your first mockup or banner.</p>
+                        <p style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">No graphic assets found</p>
+                        <p style="font-size: 12px; margin: 0;">Click "+ Add Graphic" above to store your first carousel or banner.</p>
                     </div>
                 `;
+                return;
+            }
                 return;
             }
 
@@ -3121,14 +3125,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 };
 
                 try {
-                    const res = await fetch('/api/folders/designer/records', {
+                    const res = await fetch('/api/folders/graphics/records', {
                         method: 'POST',
                         headers: getCsrfHeaders(),
                         body: JSON.stringify(payload)
                     });
 
                     if (res.ok) {
-                        showToast(`Asset "${title}" saved to Designer Vault!`, 'success');
+                        showToast(`Asset "${title}" saved to Graphic Studio!`, 'success');
                         closeDesignerModal();
                         addDesignerAssetForm.reset();
                         fetchDesignerAssets();
@@ -3137,13 +3141,402 @@ document.addEventListener('DOMContentLoaded', function () {
                         showToast('Failed to save asset', 'error');
                     }
                 } catch (err) {
-                    console.error('Error saving designer asset:', err);
+                    console.error('Error saving graphic asset:', err);
                     showToast('Server error saving asset', 'error');
                 }
             });
         }
 
         fetchDesignerAssets();
+    }
+
+    // -------------------------------------------------------------------------
+    // Video & Motion Studio: Instagram Reels, TikToks, Shorts, B-Rolls
+    // -------------------------------------------------------------------------
+    function initVideoStudio() {
+        const videoAssetsGrid = document.getElementById('videoAssetsGrid');
+        const videoAssetCountBadge = document.getElementById('videoAssetCountBadge');
+        const btnOpenAddVideoModal = document.getElementById('btnOpenAddVideoModal');
+        const addVideoAssetModal = document.getElementById('addVideoAssetModal');
+        const closeVideoModalBtn = document.getElementById('closeVideoModalBtn');
+        const cancelVideoModalBtn = document.getElementById('cancelVideoModalBtn');
+        const addVideoAssetForm = document.getElementById('addVideoAssetForm');
+        const btnExploreVideoFolder = document.getElementById('btnExploreVideoFolder');
+        const filterPills = document.querySelectorAll('#videoFilterPills .studio-pill');
+
+        const videoMediaFileInput = document.getElementById('videoMediaFileInput');
+        const videoMediaDropzone = document.getElementById('videoMediaDropzone');
+        const videoMediaUrlInput = document.getElementById('videoMediaUrlInput');
+        const btnApplyVideoMediaUrl = document.getElementById('btnApplyVideoMediaUrl');
+        const videoPreviewWrapper = document.getElementById('videoPreviewWrapper');
+        const videoPlayerPreview = document.getElementById('videoPlayerPreview');
+        const videoThumbPreview = document.getElementById('videoThumbPreview');
+        const videoMediaNameBadge = document.getElementById('videoMediaNameBadge');
+        const btnRemoveVideoMedia = document.getElementById('btnRemoveVideoMedia');
+        const videoMediaUrlHidden = document.getElementById('videoMediaUrlHidden');
+        const videoMediaTypeHidden = document.getElementById('videoMediaTypeHidden');
+
+        let currentVideoFolder = null;
+        let allVideoRecords = [];
+        let activeFilter = 'all';
+
+        async function fetchVideoAssets() {
+            if (!videoAssetsGrid) return;
+            try {
+                const res = await fetch('/api/folders/video', { headers: getCsrfHeaders() });
+                if (!res.ok) throw new Error('Failed to fetch video studio');
+                const data = await res.json();
+                currentVideoFolder = data.folder;
+                allVideoRecords = data.records || [];
+                if (videoAssetCountBadge) {
+                    videoAssetCountBadge.textContent = `${allVideoRecords.length} ${allVideoRecords.length === 1 ? 'Video' : 'Videos'}`;
+                }
+                renderVideoGrid();
+            } catch (err) {
+                console.error('Error loading video assets:', err);
+            }
+        }
+
+        function renderVideoGrid() {
+            if (!videoAssetsGrid) return;
+            let list = allVideoRecords;
+            if (activeFilter === 'reel') {
+                list = allVideoRecords.filter(r => (r.itemType && (r.itemType.toLowerCase().includes('reel') || r.itemType.toLowerCase().includes('9:16'))) || (r.badge && r.badge.toLowerCase().includes('reel')) || (r.title && r.title.toLowerCase().includes('reel')));
+            } else if (activeFilter === 'motion') {
+                list = allVideoRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('motion')) || (r.badge && r.badge.toLowerCase().includes('shorts')) || (r.title && r.title.toLowerCase().includes('motion')));
+            } else if (activeFilter === 'broll') {
+                list = allVideoRecords.filter(r => (r.itemType && r.itemType.toLowerCase().includes('broll')) || (r.badge && r.badge.toLowerCase().includes('b-roll')) || (r.title && r.title.toLowerCase().includes('b-roll')));
+            }
+
+            if (list.length === 0) {
+                videoAssetsGrid.innerHTML = `
+                    <div style="grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: var(--text-muted);">
+                        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 8px; opacity: 0.5; color: #8b5cf6;">
+                            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                        </svg>
+                        <p style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">No video assets found</p>
+                        <p style="font-size: 12px; margin: 0;">Click "+ Add Video" above to store your first Reel, Short, or motion clip.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            videoAssetsGrid.innerHTML = list.map(item => {
+                const isVideo = (item.mediaType && item.mediaType.toLowerCase().includes('video')) || (item.mediaUrl && (item.mediaUrl.includes('.mp4') || item.mediaUrl.includes('.webm') || item.mediaUrl.includes('.mov')));
+                const hasMedia = item.mediaUrl && item.mediaUrl.trim().length > 0;
+
+                let mediaHtml = '';
+                if (hasMedia) {
+                    if (isVideo) {
+                        mediaHtml = `<video src="${item.mediaUrl}" controls style="width: 100%; height: 100%; object-fit: cover;"></video>`;
+                    } else {
+                        mediaHtml = `<img src="${item.mediaUrl}" alt="${escapeHtml(item.title)}" loading="lazy">`;
+                    }
+                } else {
+                    mediaHtml = `
+                        <div class="designer-thumb-placeholder" style="background: rgba(139, 92, 246, 0.08); color: #8b5cf6;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                            </svg>
+                            <span style="font-size: 10px; font-weight: 700;">${escapeHtml(item.itemType || 'VIDEO')}</span>
+                        </div>
+                    `;
+                }
+
+                const badgeColor = item.badgeColor === 'purple' ? '#8b5cf6' : (item.badgeColor === 'success' ? '#10b981' : (item.badgeColor === 'warning' ? '#f59e0b' : '#3b82f6'));
+
+                return `
+                    <div class="designer-asset-card" data-id="${item.id}">
+                        <div class="designer-asset-thumb-box">
+                            ${mediaHtml}
+                            <span class="designer-badge-overlay" style="border-left: 3px solid ${badgeColor}; color: ${badgeColor};">
+                                ${escapeHtml(item.badge || 'Video')}
+                            </span>
+                        </div>
+                        <div class="designer-asset-body">
+                            <h4 class="designer-asset-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h4>
+                            <div class="designer-asset-specs">${escapeHtml(item.subtitle || '9:16 Video Asset')}</div>
+                            ${item.content ? `<div class="designer-asset-notes">${escapeHtml(item.content)}</div>` : ''}
+                            <div class="designer-asset-footer">
+                                ${hasMedia ? `
+                                    <button type="button" class="btn-use-designer-asset" data-media="${escapeHtml(item.mediaUrl)}" data-type="${isVideo ? 'Video' : 'Image'}" data-title="${escapeHtml(item.title)}" title="Load into new social post">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                        <span>Use in Post</span>
+                                    </button>
+                                ` : `
+                                    <button type="button" class="btn-copy-script btn-copy-video-title" data-title="${escapeHtml(item.title)}" title="Copy video name">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy</span>
+                                    </button>
+                                `}
+                                <div style="display: flex; gap: 4px;">
+                                    ${hasMedia ? `
+                                        <button type="button" class="btn-icon-subtle btn-copy-media-link" data-url="${escapeHtml(item.mediaUrl)}" title="Copy media URL">
+                                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                                        </button>
+                                    ` : ''}
+                                    <button type="button" class="btn-icon-subtle btn-delete-video-asset" data-id="${item.id}" title="Remove video asset" style="color: #ef4444;">
+                                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Bind actions in grid
+            videoAssetsGrid.querySelectorAll('.btn-use-designer-asset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mediaUrl = btn.dataset.media;
+                    const mediaType = btn.dataset.type;
+                    const title = btn.dataset.title;
+
+                    const createPostModal = document.getElementById('createPostModal');
+                    const postTitleInput = document.getElementById('postTitleInput');
+                    const postMediaUrlInput = document.getElementById('postMediaUrlInput');
+                    const mediaPreviewWrapper = document.getElementById('mediaPreviewWrapper');
+                    const videoPreviewElement = document.getElementById('videoPreviewElement');
+
+                    if (postTitleInput) postTitleInput.value = title;
+                    if (postMediaUrlInput) postMediaUrlInput.value = mediaUrl;
+
+                    if (videoPreviewElement) {
+                        videoPreviewElement.src = mediaUrl;
+                        videoPreviewElement.style.display = 'block';
+                    }
+                    if (mediaPreviewWrapper) mediaPreviewWrapper.style.display = 'block';
+
+                    if (createPostModal) {
+                        createPostModal.classList.add('show');
+                        createPostModal.setAttribute('aria-hidden', 'false');
+                    }
+                    showToast(`Video asset loaded into Composer!`, 'success');
+                });
+            });
+
+            videoAssetsGrid.querySelectorAll('.btn-copy-video-title').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    navigator.clipboard.writeText(btn.dataset.title).then(() => {
+                        showToast('Video title copied to clipboard!', 'success');
+                    });
+                });
+            });
+
+            videoAssetsGrid.querySelectorAll('.btn-delete-video-asset').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const recordId = btn.dataset.id;
+                    if (!confirm('Are you sure you want to remove this video asset?')) return;
+                    if (!currentVideoFolder) return;
+                    try {
+                        const res = await fetch(`/api/folders/${currentVideoFolder.id}/records/${recordId}`, {
+                            method: 'DELETE',
+                            headers: getCsrfHeaders()
+                        });
+                        if (res.ok) {
+                            showToast('Asset removed from Video Studio', 'success');
+                            fetchVideoAssets();
+                            if (typeof window.fetchFolders === 'function') window.fetchFolders();
+                        } else {
+                            showToast('Failed to delete video asset', 'error');
+                        }
+                    } catch (err) {
+                        console.error('Delete error:', err);
+                        showToast('Error removing video asset', 'error');
+                    }
+                });
+            });
+        }
+
+        // Filter pills click
+        filterPills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                filterPills.forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                activeFilter = pill.dataset.filter || 'all';
+                renderVideoGrid();
+            });
+        });
+
+        // Open Explore Folder
+        if (btnExploreVideoFolder) {
+            btnExploreVideoFolder.addEventListener('click', () => {
+                if (currentVideoFolder && typeof window.openFolderDetail === 'function') {
+                    window.openFolderDetail(currentVideoFolder.id);
+                }
+            });
+        }
+
+        // Modal Open / Close
+        if (btnOpenAddVideoModal && addVideoAssetModal) {
+            btnOpenAddVideoModal.addEventListener('click', () => {
+                addVideoAssetForm.reset();
+                if (videoPreviewWrapper) videoPreviewWrapper.style.display = 'none';
+                if (videoMediaUrlHidden) videoMediaUrlHidden.value = '';
+                addVideoAssetModal.classList.add('show');
+                addVideoAssetModal.setAttribute('aria-hidden', 'false');
+            });
+        }
+
+        function closeVideoModal() {
+            if (addVideoAssetModal) {
+                addVideoAssetModal.classList.remove('show');
+                addVideoAssetModal.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        if (closeVideoModalBtn) closeVideoModalBtn.addEventListener('click', closeVideoModal);
+        if (cancelVideoModalBtn) cancelVideoModalBtn.addEventListener('click', closeVideoModal);
+
+        // Media attachment logic for video modal
+        if (videoMediaDropzone && videoMediaFileInput) {
+            videoMediaDropzone.addEventListener('click', () => videoMediaFileInput.click());
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                videoMediaDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    videoMediaDropzone.style.borderColor = '#8b5cf6';
+                    videoMediaDropzone.style.background = 'rgba(139, 92, 246, 0.08)';
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evt => {
+                videoMediaDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    videoMediaDropzone.style.borderColor = 'rgba(139, 92, 246, 0.4)';
+                    videoMediaDropzone.style.background = 'rgba(139, 92, 246, 0.03)';
+                });
+            });
+
+            videoMediaDropzone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleVideoFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            videoMediaFileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleVideoFile(e.target.files[0]);
+                }
+            });
+        }
+
+        function handleVideoFile(file) {
+            const isVideo = file.type.startsWith('video');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                if (videoMediaUrlHidden) videoMediaUrlHidden.value = dataUrl;
+                if (videoMediaTypeHidden) videoMediaTypeHidden.value = isVideo ? 'Video' : 'Image';
+                if (videoMediaNameBadge) videoMediaNameBadge.textContent = file.name;
+
+                if (videoPreviewWrapper) videoPreviewWrapper.style.display = 'block';
+                if (isVideo) {
+                    if (videoPlayerPreview) {
+                        videoPlayerPreview.src = dataUrl;
+                        videoPlayerPreview.style.display = 'block';
+                    }
+                    if (videoThumbPreview) videoThumbPreview.style.display = 'none';
+                } else {
+                    if (videoThumbPreview) {
+                        videoThumbPreview.src = dataUrl;
+                        videoThumbPreview.style.display = 'block';
+                    }
+                    if (videoPlayerPreview) videoPlayerPreview.style.display = 'none';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        if (btnApplyVideoMediaUrl && videoMediaUrlInput) {
+            btnApplyVideoMediaUrl.addEventListener('click', () => {
+                const url = videoMediaUrlInput.value.trim();
+                if (!url) return;
+                const isVideo = url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.mov') || !url.match(/\.(png|jpe?g|gif|svg)$/i);
+                if (videoMediaUrlHidden) videoMediaUrlHidden.value = url;
+                if (videoMediaTypeHidden) videoMediaTypeHidden.value = isVideo ? 'Video' : 'Image';
+                if (videoMediaNameBadge) videoMediaNameBadge.textContent = 'Linked Video Attached';
+
+                if (videoPreviewWrapper) videoPreviewWrapper.style.display = 'block';
+                if (isVideo) {
+                    if (videoPlayerPreview) {
+                        videoPlayerPreview.src = url;
+                        videoPlayerPreview.style.display = 'block';
+                    }
+                    if (videoThumbPreview) videoThumbPreview.style.display = 'none';
+                } else {
+                    if (videoThumbPreview) {
+                        videoThumbPreview.src = url;
+                        videoThumbPreview.style.display = 'block';
+                    }
+                    if (videoPlayerPreview) videoPlayerPreview.style.display = 'none';
+                }
+                videoMediaUrlInput.value = '';
+            });
+        }
+
+        if (btnRemoveVideoMedia) {
+            btnRemoveVideoMedia.addEventListener('click', () => {
+                if (videoMediaUrlHidden) videoMediaUrlHidden.value = '';
+                if (videoPreviewWrapper) videoPreviewWrapper.style.display = 'none';
+                if (videoThumbPreview) videoThumbPreview.src = '';
+                if (videoPlayerPreview) videoPlayerPreview.src = '';
+            });
+        }
+
+        // Form Submit
+        if (addVideoAssetForm) {
+            addVideoAssetForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const title = document.getElementById('videoAssetTitle').value.trim();
+                const itemType = document.getElementById('videoAssetCategory').value;
+                const status = document.getElementById('videoAssetStatus').value;
+                const specs = document.getElementById('videoAssetSpecs').value.trim();
+                const content = document.getElementById('videoAssetContent').value.trim();
+                const mediaUrl = videoMediaUrlHidden ? videoMediaUrlHidden.value : '';
+                const mediaType = videoMediaTypeHidden ? videoMediaTypeHidden.value : 'Video';
+
+                let badgeColor = 'purple';
+                if (status === 'Approved') badgeColor = 'success';
+                else if (status === 'In Review') badgeColor = 'warning';
+                else if (status === 'Draft') badgeColor = 'secondary';
+
+                const payload = {
+                    itemType: itemType,
+                    title: title,
+                    subtitle: specs || (itemType + ' Video'),
+                    content: content,
+                    mediaUrl: mediaUrl,
+                    mediaType: mediaType,
+                    badge: status,
+                    badgeColor: badgeColor
+                };
+
+                try {
+                    const res = await fetch('/api/folders/video/records', {
+                        method: 'POST',
+                        headers: getCsrfHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        showToast(`Video "${title}" saved to Video Studio!`, 'success');
+                        closeVideoModal();
+                        addVideoAssetForm.reset();
+                        fetchVideoAssets();
+                        if (typeof window.fetchFolders === 'function') window.fetchFolders();
+                    } else {
+                        showToast('Failed to save video asset', 'error');
+                    }
+                } catch (err) {
+                    console.error('Error saving video asset:', err);
+                    showToast('Server error saving video asset', 'error');
+                }
+            });
+        }
+
+        fetchVideoAssets();
     }
 
     // -------------------------------------------------------------------------
@@ -3781,6 +4174,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     initDesignerVault();
+    initVideoStudio();
     initCreatorStudio();
     initThemeToggle();
     initAiCopilotAndVaultPicker();

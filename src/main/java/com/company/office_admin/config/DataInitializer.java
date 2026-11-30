@@ -31,6 +31,15 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.designer.email:designer@company.com}")
     private String designerEmail;
 
+    @Value("${app.video.username:videodesigner}")
+    private String videoUsername;
+
+    @Value("${app.video.password:video123}")
+    private String videoPassword;
+
+    @Value("${app.video.email:video@company.com}")
+    private String videoEmail;
+
     @Value("${app.creator.username:creator}")
     private String creatorUsername;
 
@@ -66,21 +75,39 @@ public class DataInitializer implements CommandLineRunner {
         admin.setEnabled(true);
         userRepository.save(admin);
 
-        // 2. Designer User (Designer Vault Workspace Only)
+        // 2. Graphic Designer User (Graphic Studio Workspace Only)
         User designer = userRepository.findByUsername(designerUsername).orElseGet(() -> new User(
                 designerUsername,
                 passwordEncoder.encode(designerPassword),
-                "Creative Designer",
+                "Graphic Designer",
                 designerEmail,
-                "ROLE_DESIGNER",
-                "DS"
+                "ROLE_GRAPHIC_DESIGNER",
+                "GD"
         ));
-        designer.setRole("ROLE_DESIGNER");
+        designer.setRole("ROLE_GRAPHIC_DESIGNER");
+        designer.setFullName("Graphic Designer");
+        designer.setAvatarInitials("GD");
         designer.setPassword(passwordEncoder.encode(designerPassword));
         designer.setEnabled(true);
         userRepository.save(designer);
 
-        // 3. Creator User (Creator Studio Workspace Only)
+        // 3. Video & Motion Designer User (Video Studio Workspace Only)
+        User videoDesigner = userRepository.findByUsername(videoUsername).orElseGet(() -> new User(
+                videoUsername,
+                passwordEncoder.encode(videoPassword),
+                "Video & Motion Designer",
+                videoEmail,
+                "ROLE_VIDEO_DESIGNER",
+                "VD"
+        ));
+        videoDesigner.setRole("ROLE_VIDEO_DESIGNER");
+        videoDesigner.setFullName("Video & Motion Designer");
+        videoDesigner.setAvatarInitials("VD");
+        videoDesigner.setPassword(passwordEncoder.encode(videoPassword));
+        videoDesigner.setEnabled(true);
+        userRepository.save(videoDesigner);
+
+        // 4. Creator User (Creator Studio Workspace Only)
         User creator = userRepository.findByUsername(creatorUsername).orElseGet(() -> new User(
                 creatorUsername,
                 passwordEncoder.encode(creatorPassword),
