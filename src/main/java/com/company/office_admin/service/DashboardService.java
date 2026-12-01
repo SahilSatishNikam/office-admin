@@ -226,6 +226,25 @@ public class DashboardService {
         }
 
         SocialAccount saved = accountRepository.save(sa);
+
+        // Initialize real FollowerHistory baseline if none exists yet for today
+        Long total = accountRepository.sumTotalFollowers();
+        if (total != null && total > 0) {
+            LocalDate today = LocalDate.now();
+            DateTimeFormatter dayFmt = DateTimeFormatter.ofPattern("MMM d");
+            for (String tag : new String[]{"30d", "7d"}) {
+                List<FollowerHistory> existing = historyRepository.findByPeriodTagOrderByRecordedDateAsc(tag);
+                if (existing.isEmpty()) {
+                    historyRepository.save(new FollowerHistory(today.minusDays(1), tag, today.minusDays(1).format(dayFmt), total, total));
+                    historyRepository.save(new FollowerHistory(today, tag, "Today", total, total));
+                } else {
+                    FollowerHistory last = existing.get(existing.size() - 1);
+                    last.setCurrentFollowers(total);
+                    historyRepository.save(last);
+                }
+            }
+        }
+
         notificationRepository.save(new Notification(
                 "Channel Connected",
                 "Successfully connected real account: " + p + " (" + h + ")",
@@ -464,12 +483,6 @@ public class DashboardService {
 
             String handle = findHandleForPlatform(platformClass);
 
-            long initLikes = "PUBLISHED".equals(status) ? 8L : 0L;
-            long initComments = "PUBLISHED".equals(status) ? 2L : 0L;
-            long initShares = "PUBLISHED".equals(status) ? 1L : 0L;
-            long initReach = "PUBLISHED".equals(status) ? 120L : 0L;
-            double initEng = "PUBLISHED".equals(status) ? 9.2 : 0.0;
-
             SocialPost post = new SocialPost(
                     platform,
                     platformClass,
@@ -480,7 +493,7 @@ public class DashboardService {
                     status,
                     scheduledTime,
                     publishedTime,
-                    initLikes, initComments, initShares, initReach, initEng
+                    0L, 0L, 0L, 0L, 0.0
             );
 
             // Populate reminder notification preferences
@@ -499,6 +512,7 @@ public class DashboardService {
 
             // Record a live dynamic notification in database
             if ("PUBLISHED".equals(status)) {
+                incrementAccountPostsCount(platformClass);
                 notificationRepository.save(new Notification("New Post Published", "Your post on " + platform + " is now live.", "trend"));
             } else if ("IN_REVIEW".equals(status)) {
                 notificationRepository.save(new Notification("Post In Review", "Draft for " + platform + " submitted for admin approval.", "review"));
@@ -520,17 +534,29 @@ public class DashboardService {
             SocialPost post = optional.get();
             post.setStatus("PUBLISHED");
             post.setPublishedAt(LocalDateTime.now());
-            if (post.getLikesCount() == null || post.getLikesCount() == 0L) post.setLikesCount(6L);
-            if (post.getCommentsCount() == null || post.getCommentsCount() == 0L) post.setCommentsCount(1L);
-            if (post.getSharesCount() == null) post.setSharesCount(0L);
-            if (post.getReachCount() == null || post.getReachCount() == 0L) post.setReachCount(85L);
-            post.setEngagementRate(8.2);
+            post.setLikesCount(0L);
+            post.setCommentsCount(0L);
+            post.setSharesCount(0L);
+            post.setReachCount(0L);
+            post.setEngagementRate(0.0);
             postRepository.save(post);
+            incrementAccountPostsCount(post.getPlatformClass());
 
             notificationRepository.save(new Notification("Post Published", "Scheduled post on " + post.getPlatform() + " published successfully.", "trend"));
             return true;
         }
         return false;
+    }
+
+    private void incrementAccountPostsCount(String platformClass) {
+        if (platformClass == null) return;
+        for (SocialAccount sa : accountRepository.findByConnectedTrue()) {
+            if (platformClass.equalsIgnoreCase(sa.getBadgeClass())) {
+                sa.setPostsCount((sa.getPostsCount() != null ? sa.getPostsCount() : 0) + 1);
+                sa.setUpdatedAt(LocalDateTime.now());
+                accountRepository.save(sa);
+            }
+        }
     }
 
     public boolean approvePost(Long id) {

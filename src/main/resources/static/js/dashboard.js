@@ -294,9 +294,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const refreshStatsBtn = document.getElementById('refreshStatsBtn');
 
     function animateValueChange(el, newValue) {
-        if (!el || !newValue) return;
-        if (el.textContent !== String(newValue)) {
-            el.textContent = newValue;
+        if (!el || newValue === undefined || newValue === null) return;
+        const formatted = String(newValue);
+        if (el.textContent !== formatted) {
+            el.textContent = formatted;
             el.classList.add('metric-pulse');
             setTimeout(() => el.classList.remove('metric-pulse'), 1200);
         }
@@ -364,10 +365,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     updateNotificationBadgeFromApi();
                 }
 
+                fetchRecentPosts();
+                fetchScheduledPosts();
+
                 if (!silent) {
-                    fetchRecentPosts();
-                    fetchScheduledPosts();
-                    showToast('Live metrics refreshed & organic engagement boosted!', 'success');
+                    showToast('Live metrics refreshed & synchronized!', 'success');
                 }
             })
             .catch(err => {
@@ -574,7 +576,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Helper: Build HTML for Scheduled Post Card
     function createScheduledPostCardHtml(post) {
         const platformClass = (post.platformClass || (post.platform ? post.platform.toLowerCase() : 'instagram'));
-        const handle = post.accountHandle || (post.account ? post.account.handle : '@codemetric');
+        const handle = post.accountHandle || (post.account ? post.account.handle : '@channel');
         const countdown = post.countdown || 'Scheduled';
         const formattedDate = post.formattedScheduledDate || 'Upcoming';
         const mediaType = post.mediaType || 'Image';
@@ -2857,8 +2859,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         <p style="font-size: 12px; margin: 0;">Click "+ Add Graphic" above to store your first carousel or banner.</p>
                     </div>
                 `;
-                return;
-            }
                 return;
             }
 

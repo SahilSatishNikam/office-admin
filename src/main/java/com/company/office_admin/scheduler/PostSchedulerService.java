@@ -69,11 +69,11 @@ public class PostSchedulerService {
                 log.info("Auto-publishing scheduled post ID {} on {}", post.getId(), post.getPlatform());
                 post.setStatus("PUBLISHED");
                 post.setPublishedAt(now);
-                if (post.getLikesCount() == null || post.getLikesCount() == 0L) post.setLikesCount(6L);
-                if (post.getCommentsCount() == null) post.setCommentsCount(1L);
+                if (post.getLikesCount() == null) post.setLikesCount(0L);
+                if (post.getCommentsCount() == null) post.setCommentsCount(0L);
                 if (post.getSharesCount() == null) post.setSharesCount(0L);
-                if (post.getReachCount() == null || post.getReachCount() == 0L) post.setReachCount(90L);
-                if (post.getEngagementRate() == null || post.getEngagementRate() == 0.0) post.setEngagementRate(7.8);
+                if (post.getReachCount() == null) post.setReachCount(0L);
+                if (post.getEngagementRate() == null) post.setEngagementRate(0.0);
                 postRepository.save(post);
 
                 notificationRepository.save(new Notification(
