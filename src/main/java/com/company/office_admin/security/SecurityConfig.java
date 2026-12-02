@@ -44,7 +44,8 @@ public class SecurityConfig {
                 .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/webjars/**", "/login", "/forgot-password", "/reset-password").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/webjars/**", "/uploads/**", "/login", "/forgot-password", "/reset-password", "/actuator/health").permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                 // 1. Master Admin Only Web Sections
                 .requestMatchers("/accounts/**", "/channels/**", "/oauth2/**", "/analytics/**", "/reports/**", "/settings/**").hasRole("ADMIN")

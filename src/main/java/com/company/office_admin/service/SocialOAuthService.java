@@ -182,6 +182,8 @@ public class SocialOAuthService {
 
             Map<String, Object> tokenRes = restTemplate.postForObject("https://www.linkedin.com/oauth/v2/accessToken", new HttpEntity<>(body, headers), Map.class);
             String accessToken = tokenRes != null ? (String) tokenRes.get("access_token") : null;
+            String refreshToken = tokenRes != null ? (String) tokenRes.get("refresh_token") : null;
+            Long expiresIn = tokenRes != null && tokenRes.get("expires_in") instanceof Number n ? n.longValue() : null;
 
             HttpHeaders pHeaders = new HttpHeaders();
             pHeaders.setBearerAuth(accessToken);
@@ -190,7 +192,7 @@ public class SocialOAuthService {
             String name = userInfo != null && userInfo.containsKey("name") ? (String) userInfo.get("name") : "LinkedIn User";
             String sub = userInfo != null ? String.valueOf(userInfo.get("sub")) : "li_" + System.currentTimeMillis();
 
-            return saveOAuthAccount("LinkedIn", name, "linkedin", "#0a66c2", 0L, 0.0, 0.0, 0, accessToken, sub);
+            return saveOAuthAccount("LinkedIn", name, "linkedin", "#0a66c2", 0L, 0.0, 0.0, 0, accessToken, refreshToken, expiresIn, sub);
         } catch (Exception e) {
             log.error("LinkedIn OAuth failed: {}", e.getMessage(), e);
             throw new RuntimeException("LinkedIn authentication failed: " + e.getMessage());
@@ -279,6 +281,8 @@ public class SocialOAuthService {
 
             Map<String, Object> tokenRes = restTemplate.postForObject("https://api.twitter.com/2/oauth2/token", new HttpEntity<>(body, headers), Map.class);
             String accessToken = tokenRes != null ? (String) tokenRes.get("access_token") : null;
+            String refreshToken = tokenRes != null ? (String) tokenRes.get("refresh_token") : null;
+            Long expiresIn = tokenRes != null && tokenRes.get("expires_in") instanceof Number n ? n.longValue() : null;
 
             HttpHeaders pHeaders = new HttpHeaders();
             pHeaders.setBearerAuth(accessToken);
@@ -288,7 +292,7 @@ public class SocialOAuthService {
             String username = data != null && data.containsKey("username") ? "@" + data.get("username") : "@x_user";
             String id = data != null ? String.valueOf(data.get("id")) : "tw_" + System.currentTimeMillis();
 
-            return saveOAuthAccount("X (Twitter)", username, "twitter", "#0f1419", 0L, 0.0, 0.0, 0, accessToken, id);
+            return saveOAuthAccount("X (Twitter)", username, "twitter", "#0f1419", 0L, 0.0, 0.0, 0, accessToken, refreshToken, expiresIn, id);
         } catch (Exception e) {
             log.error("Twitter OAuth failed: {}", e.getMessage(), e);
             throw new RuntimeException("Twitter / X authentication failed: " + e.getMessage());
@@ -364,6 +368,8 @@ public class SocialOAuthService {
 
             Map<String, Object> tokenRes = restTemplate.postForObject("https://oauth2.googleapis.com/token", new HttpEntity<>(body, headers), Map.class);
             String accessToken = tokenRes != null ? (String) tokenRes.get("access_token") : null;
+            String refreshToken = tokenRes != null ? (String) tokenRes.get("refresh_token") : null;
+            Long expiresIn = tokenRes != null && tokenRes.get("expires_in") instanceof Number n ? n.longValue() : null;
 
             HttpHeaders pHeaders = new HttpHeaders();
             pHeaders.setBearerAuth(accessToken);
@@ -372,16 +378,85 @@ public class SocialOAuthService {
             String name = userInfo != null && userInfo.containsKey("name") ? (String) userInfo.get("name") : "YouTube Channel";
             String id = userInfo != null ? String.valueOf(userInfo.get("id")) : "yt_" + System.currentTimeMillis();
 
-            return saveOAuthAccount("YouTube", name, "youtube", "#ff0000", 0L, 0.0, 0.0, 0, accessToken, id);
+            return saveOAuthAccount("YouTube", name, "youtube", "#ff0000", 0L, 0.0, 0.0, 0, accessToken, refreshToken, expiresIn, id);
         } catch (Exception e) {
             log.error("YouTube OAuth failed: {}", e.getMessage(), e);
             throw new RuntimeException("YouTube authentication failed: " + e.getMessage());
         }
     }
 
+    /**
+     * Automatically refreshes expired OAuth access tokens when a refresh_token is available.
+     */
+    @SuppressWarnings("unchecked")
+    public SocialAccount refreshAccessTokenIfNeeded(SocialAccount account) {
+        if (account == null || account.getRefreshToken() == null || account.getRefreshToken().isBlank()) {
+            return account;
+        }
+        if (account.getTokenExpiresAt() != null && account.getTokenExpiresAt().isAfter(LocalDateTime.now().plusMinutes(5))) {
+            return account;
+        }
+
+        String badge = account.getBadgeClass() != null ? account.getBadgeClass().toLowerCase() : "";
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+            body.add("grant_type", "refresh_token");
+            body.add("refresh_token", account.getRefreshToken());
+
+            String tokenEndpoint = null;
+            switch (badge) {
+                case "linkedin" -> {
+                    if (!isNotBlank(linkedInClientId) || !isNotBlank(linkedInClientSecret)) return account;
+                    body.add("client_id", linkedInClientId);
+                    body.add("client_secret", linkedInClientSecret);
+                    tokenEndpoint = "https://www.linkedin.com/oauth/v2/accessToken";
+                }
+                case "twitter" -> {
+                    if (!isNotBlank(twitterClientId) || !isNotBlank(twitterClientSecret)) return account;
+                    headers.setBasicAuth(twitterClientId, twitterClientSecret);
+                    tokenEndpoint = "https://api.twitter.com/2/oauth2/token";
+                }
+                case "youtube" -> {
+                    if (!isNotBlank(youtubeClientId) || !isNotBlank(youtubeClientSecret)) return account;
+                    body.add("client_id", youtubeClientId);
+                    body.add("client_secret", youtubeClientSecret);
+                    tokenEndpoint = "https://oauth2.googleapis.com/token";
+                }
+                default -> {
+                    return account;
+                }
+            }
+
+            Map<String, Object> tokenRes = restTemplate.postForObject(tokenEndpoint, new HttpEntity<>(body, headers), Map.class);
+            if (tokenRes != null && tokenRes.get("access_token") instanceof String newAccess) {
+                account.setAccessToken(newAccess);
+                if (tokenRes.get("refresh_token") instanceof String newRefresh && !newRefresh.isBlank()) {
+                    account.setRefreshToken(newRefresh);
+                }
+                if (tokenRes.get("expires_in") instanceof Number exp) {
+                    account.setTokenExpiresAt(LocalDateTime.now().plusSeconds(exp.longValue()));
+                }
+                account.setUpdatedAt(LocalDateTime.now());
+                account = accountRepository.save(account);
+                log.info("Refreshed OAuth access token for {} ({})", account.getPlatform(), account.getHandle());
+            }
+        } catch (Exception e) {
+            log.warn("OAuth token refresh failed for {} ({}): {}", account.getPlatform(), account.getHandle(), e.getMessage());
+        }
+        return account;
+    }
+
     private SocialAccount saveOAuthAccount(String platform, String handle, String badgeClass, String brandColor,
                                           Long followers, Double growth, Double engagement, Integer posts,
                                           String accessToken, String externalId) {
+        return saveOAuthAccount(platform, handle, badgeClass, brandColor, followers, growth, engagement, posts, accessToken, null, null, externalId);
+    }
+
+    private SocialAccount saveOAuthAccount(String platform, String handle, String badgeClass, String brandColor,
+                                          Long followers, Double growth, Double engagement, Integer posts,
+                                          String accessToken, String refreshToken, Long expiresInSeconds, String externalId) {
         SocialAccount account = accountRepository.findByPlatformIgnoreCase(platform)
                 .orElseGet(SocialAccount::new);
 
@@ -392,6 +467,12 @@ public class SocialOAuthService {
         account.setConnected(true);
         account.setOauthConnected(true);
         account.setAccessToken(accessToken);
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            account.setRefreshToken(refreshToken);
+        }
+        if (expiresInSeconds != null && expiresInSeconds > 0) {
+            account.setTokenExpiresAt(LocalDateTime.now().plusSeconds(expiresInSeconds));
+        }
         account.setExternalId(externalId);
         if (followers != null && followers > 0) {
             account.setFollowersCount(followers);

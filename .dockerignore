@@ -1,9 +1,8 @@
 target/
 .git/
-.gitignore
-*.log
-.user_uploaded/
-cookies.txt
-session.txt
-*.md
-
+.idea/
+.vscode/
+local.properties
+*.local.properties
+.env
+uploads/

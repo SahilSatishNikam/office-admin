@@ -9,14 +9,29 @@ document.addEventListener('DOMContentLoaded', function () {
     // -------------------------------------------------------------------------
     // CSRF Token Helper for AJAX Requests
     // -------------------------------------------------------------------------
-    function getCsrfHeaders() {
+    function getCsrfHeaders(omitContentType = false) {
         const tokenMeta = document.querySelector('meta[name="_csrf"]');
         const headerMeta = document.querySelector('meta[name="_csrf_header"]');
-        const headers = { 'Content-Type': 'application/json' };
+        const headers = omitContentType ? {} : { 'Content-Type': 'application/json' };
         if (tokenMeta && headerMeta && tokenMeta.content && headerMeta.content) {
             headers[headerMeta.content] = tokenMeta.content;
         }
         return headers;
+    }
+
+    async function uploadMediaFile(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/media/upload', {
+            method: 'POST',
+            headers: getCsrfHeaders(true),
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Upload failed');
+        }
+        return data;
     }
 
     // -------------------------------------------------------------------------
@@ -1659,18 +1674,21 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        mediaFileInput.addEventListener('change', function () {
-            const file = this.files[0];
+        async function handleComposerFile(file) {
             if (!file) return;
+            try {
+                showToast(`Uploading ${file.name}...`, 'success');
+                const uploaded = await uploadMediaFile(file);
+                const isVideo = uploaded.mediaType === 'Video';
+                displayMediaPreview(uploaded.url, isVideo, uploaded.fileName || file.name);
+                showToast('Media uploaded cleanly!', 'success');
+            } catch (err) {
+                showToast(err.message || 'Media upload failed', 'error');
+            }
+        }
 
-            const isVideo = file.type.startsWith('video/') || file.name.match(/\.(mp4|webm|mov)$/i);
-            const reader = new FileReader();
-
-            reader.onload = function (e) {
-                displayMediaPreview(e.target.result, isVideo, file.name);
-            };
-
-            reader.readAsDataURL(file);
+        mediaFileInput.addEventListener('change', function () {
+            handleComposerFile(this.files[0]);
         });
 
         if (applyMediaUrlBtn && mediaUrlDirectInput) {
@@ -1695,13 +1713,7 @@ document.addEventListener('DOMContentLoaded', function () {
             e.preventDefault();
             this.classList.remove('drag-over');
             if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                const file = e.dataTransfer.files[0];
-                const isVideo = file.type.startsWith('video/') || file.name.match(/\.(mp4|webm|mov)$/i);
-                const reader = new FileReader();
-                reader.onload = function (ev) {
-                    displayMediaPreview(ev.target.result, isVideo, file.name);
-                };
-                reader.readAsDataURL(file);
+                handleComposerFile(e.dataTransfer.files[0]);
             }
         });
 
@@ -2390,15 +2402,19 @@ document.addEventListener('DOMContentLoaded', function () {
         if (folderMediaDropzone && folderMediaFileInput) {
             folderMediaDropzone.addEventListener('click', () => folderMediaFileInput.click());
 
-            folderMediaFileInput.addEventListener('change', (e) => {
-                const file = e.target.files[0];
+            async function handleFolderFileUpload(file) {
                 if (!file) return;
-                const isVideo = file.type.startsWith('video/');
-                const reader = new FileReader();
-                reader.onload = (loadEvent) => {
-                    setFolderMediaPreview(loadEvent.target.result, file.name, isVideo);
-                };
-                reader.readAsDataURL(file);
+                try {
+                    const uploaded = await uploadMediaFile(file);
+                    setFolderMediaPreview(uploaded.url, uploaded.fileName || file.name, uploaded.mediaType === 'Video');
+                    showToast('Asset uploaded!', 'success');
+                } catch (err) {
+                    showToast(err.message || 'Upload failed', 'error');
+                }
+            }
+
+            folderMediaFileInput.addEventListener('change', (e) => {
+                handleFolderFileUpload(e.target.files[0]);
             });
 
             // Drag and drop onto media dropzone
@@ -2417,15 +2433,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.preventDefault();
                 folderMediaDropzone.style.borderColor = 'rgba(79, 70, 229, 0.4)';
                 folderMediaDropzone.style.backgroundColor = 'rgba(79, 70, 229, 0.03)';
-                const file = e.dataTransfer.files[0];
-                if (file) {
-                    const isVideo = file.type.startsWith('video/');
-                    const reader = new FileReader();
-                    reader.onload = (loadEvent) => {
-                        setFolderMediaPreview(loadEvent.target.result, file.name, isVideo);
-                    };
-                    reader.readAsDataURL(file);
-                }
+                handleFolderFileUpload(e.dataTransfer.files[0]);
             });
         }
 
@@ -3090,31 +3098,33 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        function handleDesignerFile(file) {
-            const isVideo = file.type.startsWith('video');
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                if (designerMediaUrlHidden) designerMediaUrlHidden.value = dataUrl;
-                if (designerMediaTypeHidden) designerMediaTypeHidden.value = isVideo ? 'Video' : 'Image';
-                if (designerMediaNameBadge) designerMediaNameBadge.textContent = file.name;
+        async function handleDesignerFile(file) {
+            if (!file) return;
+            try {
+                const uploaded = await uploadMediaFile(file);
+                const mediaUrl = uploaded.url;
+                const isVideo = uploaded.mediaType === 'Video';
+                if (designerMediaUrlHidden) designerMediaUrlHidden.value = mediaUrl;
+                if (designerMediaTypeHidden) designerMediaTypeHidden.value = uploaded.mediaType;
+                if (designerMediaNameBadge) designerMediaNameBadge.textContent = uploaded.fileName || file.name;
 
                 if (designerPreviewWrapper) designerPreviewWrapper.style.display = 'block';
                 if (isVideo) {
                     if (designerVideoPreview) {
-                        designerVideoPreview.src = dataUrl;
+                        designerVideoPreview.src = mediaUrl;
                         designerVideoPreview.style.display = 'block';
                     }
                     if (designerImgPreview) designerImgPreview.style.display = 'none';
                 } else {
                     if (designerImgPreview) {
-                        designerImgPreview.src = dataUrl;
+                        designerImgPreview.src = mediaUrl;
                         designerImgPreview.style.display = 'block';
                     }
                     if (designerVideoPreview) designerVideoPreview.style.display = 'none';
                 }
-            };
-            reader.readAsDataURL(file);
+            } catch (err) {
+                showToast(err.message || 'Upload failed', 'error');
+            }
         }
 
         if (btnApplyDesignerMediaUrl && designerMediaUrlInput) {
@@ -3479,31 +3489,33 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        function handleVideoFile(file) {
-            const isVideo = file.type.startsWith('video');
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                if (videoMediaUrlHidden) videoMediaUrlHidden.value = dataUrl;
-                if (videoMediaTypeHidden) videoMediaTypeHidden.value = isVideo ? 'Video' : 'Image';
-                if (videoMediaNameBadge) videoMediaNameBadge.textContent = file.name;
+        async function handleVideoFile(file) {
+            if (!file) return;
+            try {
+                const uploaded = await uploadMediaFile(file);
+                const mediaUrl = uploaded.url;
+                const isVideo = uploaded.mediaType === 'Video';
+                if (videoMediaUrlHidden) videoMediaUrlHidden.value = mediaUrl;
+                if (videoMediaTypeHidden) videoMediaTypeHidden.value = uploaded.mediaType;
+                if (videoMediaNameBadge) videoMediaNameBadge.textContent = uploaded.fileName || file.name;
 
                 if (videoPreviewWrapper) videoPreviewWrapper.style.display = 'block';
                 if (isVideo) {
                     if (videoPlayerPreview) {
-                        videoPlayerPreview.src = dataUrl;
+                        videoPlayerPreview.src = mediaUrl;
                         videoPlayerPreview.style.display = 'block';
                     }
                     if (videoThumbPreview) videoThumbPreview.style.display = 'none';
                 } else {
                     if (videoThumbPreview) {
-                        videoThumbPreview.src = dataUrl;
+                        videoThumbPreview.src = mediaUrl;
                         videoThumbPreview.style.display = 'block';
                     }
                     if (videoPlayerPreview) videoPlayerPreview.style.display = 'none';
                 }
-            };
-            reader.readAsDataURL(file);
+            } catch (err) {
+                showToast(err.message || 'Video upload failed', 'error');
+            }
         }
 
         if (btnApplyVideoMediaUrl && videoMediaUrlInput) {

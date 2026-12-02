@@ -30,6 +30,7 @@ public class DashboardService {
     private final FollowerHistoryRepository historyRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationDeliveryService deliveryService;
+    private final SocialPublishingService publishingService;
 
     @Value("${workspace.max-accounts:20}")
     private int maxAccounts = 20;
@@ -38,12 +39,14 @@ public class DashboardService {
                             SocialPostRepository postRepository,
                             FollowerHistoryRepository historyRepository,
                             NotificationRepository notificationRepository,
-                            NotificationDeliveryService deliveryService) {
+                            NotificationDeliveryService deliveryService,
+                            SocialPublishingService publishingService) {
         this.accountRepository = accountRepository;
         this.postRepository = postRepository;
         this.historyRepository = historyRepository;
         this.notificationRepository = notificationRepository;
         this.deliveryService = deliveryService;
+        this.publishingService = publishingService;
     }
 
     public DashboardStatsDto getDashboardStats() {
@@ -508,9 +511,22 @@ public class DashboardService {
 
             // Record a live dynamic notification in database & dispatch email routing
             if ("PUBLISHED".equals(status)) {
-                incrementAccountPostsCount(platformClass);
-                notificationRepository.save(new Notification("New Post Published", "Your post on " + platform + " is now live.", "trend"));
-                deliveryService.sendPostPublishedNotification(saved, false);
+                SocialPublishingService.PublishOutcome outcome = publishingService.publishPost(saved);
+                if (outcome.failed()) {
+                    saved.setStatus("FAILED");
+                    saved.setPublishError(outcome.errorMessage());
+                    postRepository.save(saved);
+                    notificationRepository.save(new Notification("Publish Failed", "Failed to publish on " + platform + ": " + outcome.errorMessage(), "review"));
+                } else {
+                    if (outcome.publishedRemotely()) {
+                        saved.setExternalPostId(outcome.externalPostId());
+                        saved.setExternalPostUrl(outcome.externalPostUrl());
+                        postRepository.save(saved);
+                    }
+                    incrementAccountPostsCount(platformClass);
+                    notificationRepository.save(new Notification("New Post Published", "Your post on " + platform + " is now live.", "trend"));
+                    deliveryService.sendPostPublishedNotification(saved, false);
+                }
             } else if ("IN_REVIEW".equals(status)) {
                 notificationRepository.save(new Notification("Post In Review", "Draft for " + platform + " submitted for admin approval.", "review"));
                 deliveryService.sendPostSubmittedForReviewNotification(saved);
@@ -530,8 +546,21 @@ public class DashboardService {
         Optional<SocialPost> optional = postRepository.findById(id);
         if (optional.isPresent()) {
             SocialPost post = optional.get();
+            SocialPublishingService.PublishOutcome outcome = publishingService.publishPost(post);
+            if (outcome.failed()) {
+                post.setStatus("FAILED");
+                post.setPublishError(outcome.errorMessage());
+                postRepository.save(post);
+                notificationRepository.save(new Notification("Publish Failed", "Failed to publish on " + post.getPlatform() + ": " + outcome.errorMessage(), "review"));
+                return false;
+            }
+            if (outcome.publishedRemotely()) {
+                post.setExternalPostId(outcome.externalPostId());
+                post.setExternalPostUrl(outcome.externalPostUrl());
+            }
             post.setStatus("PUBLISHED");
             post.setPublishedAt(LocalDateTime.now());
+            post.setPublishError(null);
             post.setLikesCount(0L);
             post.setCommentsCount(0L);
             post.setSharesCount(0L);

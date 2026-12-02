@@ -7,41 +7,58 @@ import com.company.office_admin.dto.SearchResultDto;
 import com.company.office_admin.entity.SocialAccount;
 import com.company.office_admin.entity.SocialPost;
 import com.company.office_admin.service.DashboardService;
+import com.company.office_admin.service.DynamicSimulationService;
+import com.company.office_admin.service.NotificationDeliveryService;
+import com.company.office_admin.service.SocialAnalyticsSyncService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/dashboard")
 public class DashboardApiController {
 
     private final DashboardService dashboardService;
-    private final com.company.office_admin.service.NotificationDeliveryService deliveryService;
-    private final com.company.office_admin.service.DynamicSimulationService dynamicSimulationService;
+    private final NotificationDeliveryService deliveryService;
+    private final SocialAnalyticsSyncService analyticsSyncService;
+    private final Optional<DynamicSimulationService> dynamicSimulationService;
 
     public DashboardApiController(DashboardService dashboardService,
-                                  com.company.office_admin.service.NotificationDeliveryService deliveryService,
-                                  com.company.office_admin.service.DynamicSimulationService dynamicSimulationService) {
+                                  NotificationDeliveryService deliveryService,
+                                  SocialAnalyticsSyncService analyticsSyncService,
+                                  Optional<DynamicSimulationService> dynamicSimulationService) {
         this.dashboardService = dashboardService;
         this.deliveryService = deliveryService;
+        this.analyticsSyncService = analyticsSyncService;
         this.dynamicSimulationService = dynamicSimulationService;
     }
 
     @PostMapping("/sync-live")
     public ResponseEntity<Map<String, Object>> syncLiveAndBoost() {
-        DashboardStatsDto stats = dynamicSimulationService.boostLiveActivity();
+        DashboardStatsDto stats = dynamicSimulationService.isPresent()
+                ? dynamicSimulationService.get().boostLiveActivity()
+                : analyticsSyncService.syncNow();
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "Live metrics boosted and synchronized successfully!",
+                "message", dynamicSimulationService.isPresent()
+                        ? "Live dev metrics synchronized successfully!"
+                        : "Live channel analytics synchronized successfully!",
                 "stats", stats
         ));
     }
 
     @PostMapping("/simulate-activity")
     public ResponseEntity<Map<String, Object>> simulateActivity() {
-        DashboardStatsDto stats = dynamicSimulationService.boostLiveActivity();
+        if (dynamicSimulationService.isEmpty()) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "success", false,
+                    "message", "Simulation endpoint is disabled in production mode."
+            ));
+        }
+        DashboardStatsDto stats = dynamicSimulationService.get().boostLiveActivity();
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Live activity simulation cycle executed!",

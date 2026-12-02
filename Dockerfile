@@ -1,27 +1,22 @@
-# Production Multi-Stage Dockerfile for CodeMetric Spring Boot
-# Stage 1: Build Application
-FROM eclipse-temurin:21-jdk-jammy AS builder
-WORKDIR /workspace/app
+# syntax=docker/dockerfile:1
 
+FROM eclipse-temurin:21-jdk-alpine AS build
+WORKDIR /app
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
-RUN ./mvnw dependency:go-offline -B
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+COPY src ./src
+RUN ./mvnw package -DskipTests -B
 
-COPY src src
-RUN ./mvnw clean package -DskipTests
-
-# Stage 2: Minimal Production JRE Image
-FROM eclipse-temurin:21-jre-jammy
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p /app/uploads && chown -R appuser:appgroup /app
+USER appuser:appgroup
+COPY --from=build /app/target/*.jar /app/app.jar
 
-RUN addgroup --system spring && adduser --system spring --ingroup spring
-USER spring:spring
-
-COPY --from=builder /workspace/app/target/*.jar app.jar
-
-ENV PORT=8080
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+  CMD wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
 
-ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
-
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

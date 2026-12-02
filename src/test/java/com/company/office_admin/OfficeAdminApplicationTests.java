@@ -4,22 +4,29 @@ import com.company.office_admin.entity.SocialPost;
 import com.company.office_admin.security.LoginAttemptService;
 import com.company.office_admin.security.TokenEncryptorConverter;
 import com.company.office_admin.service.NotificationDeliveryService;
+import com.company.office_admin.service.SocialPublishingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -38,6 +45,9 @@ class OfficeAdminApplicationTests {
 
 	@Autowired
 	private NotificationDeliveryService notificationDeliveryService;
+
+	@Autowired
+	private SocialPublishingService socialPublishingService;
 
 	private MockMvc mockMvc;
 
@@ -138,5 +148,54 @@ class OfficeAdminApplicationTests {
 		if (graphicEmail != null && !graphicEmail.isBlank()) {
 			assertFalse(threadRecipients.contains(graphicEmail));
 		}
+	}
+
+	@Test
+	void actuatorHealthEndpointIsPublicAndUp() throws Exception {
+		mockMvc.perform(get("/actuator/health"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("UP")));
+	}
+
+	@Test
+	@WithMockUser(username = "designer", roles = {"GRAPHIC_DESIGNER"})
+	void actuatorMetricsRestrictedToAdminOnly() throws Exception {
+		mockMvc.perform(get("/actuator/metrics"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(username = "admin", roles = {"ADMIN"})
+	void mediaUploadValidatesExtensionsAndStoresSafeLocalFiles() throws Exception {
+		MockMultipartFile badFile = new MockMultipartFile("file", "payload.exe", "application/octet-stream", new byte[]{1, 2, 3});
+		mockMvc.perform(multipart("/api/media/upload").file(badFile).with(csrf()))
+				.andExpect(status().isBadRequest());
+
+		MockMultipartFile goodFile = new MockMultipartFile("file", "banner.png", "image/png", new byte[]{(byte) 137, 80, 78, 71});
+		MvcResult result = mockMvc.perform(multipart("/api/media/upload").file(goodFile).with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.mediaType").value("Image"))
+				.andReturn();
+
+		String body = result.getResponse().getContentAsString();
+		String url = body.replaceAll(".*\"url\":\"([^\"]+)\".*", "$1");
+		if (url.startsWith("/uploads/")) {
+			Path saved = Paths.get("uploads", url.substring("/uploads/".length())).toAbsolutePath().normalize();
+			assertTrue(Files.exists(saved));
+			Files.deleteIfExists(saved);
+		}
+	}
+
+	@Test
+	void socialPublishingFallsBackCleanlyWhenNoOAuthTokenConnected() {
+		SocialPost post = new SocialPost();
+		post.setPlatform("LinkedIn");
+		post.setPlatformClass("linkedin");
+		post.setCaption("Production verification post");
+
+		SocialPublishingService.PublishOutcome outcome = socialPublishingService.publishPost(post);
+		assertFalse(outcome.failed());
+		assertFalse(outcome.publishedRemotely());
 	}
 }

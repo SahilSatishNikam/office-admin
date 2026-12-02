@@ -81,6 +81,15 @@ public class SocialPost {
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(name = "external_post_id")
+    private String externalPostId;
+
+    @Column(name = "external_post_url", length = 500)
+    private String externalPostUrl;
+
+    @Column(name = "publish_error", columnDefinition = "TEXT")
+    private String publishError;
+
     public SocialPost() {}
 
     public SocialPost(String platform, String platformClass, String accountHandle, String title,
@@ -185,6 +194,15 @@ public class SocialPost {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getExternalPostId() { return externalPostId; }
+    public void setExternalPostId(String externalPostId) { this.externalPostId = externalPostId; }
+
+    public String getExternalPostUrl() { return externalPostUrl; }
+    public void setExternalPostUrl(String externalPostUrl) { this.externalPostUrl = externalPostUrl; }
+
+    public String getPublishError() { return publishError; }
+    public void setPublishError(String publishError) { this.publishError = publishError; }
 
     public String getFormattedPublishedTime() {
         if (publishedAt == null) return "";

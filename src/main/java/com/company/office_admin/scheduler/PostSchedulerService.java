@@ -5,6 +5,7 @@ import com.company.office_admin.entity.SocialPost;
 import com.company.office_admin.repository.NotificationRepository;
 import com.company.office_admin.repository.SocialPostRepository;
 import com.company.office_admin.service.NotificationDeliveryService;
+import com.company.office_admin.service.SocialPublishingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,13 +24,16 @@ public class PostSchedulerService {
     private final SocialPostRepository postRepository;
     private final NotificationDeliveryService deliveryService;
     private final NotificationRepository notificationRepository;
+    private final SocialPublishingService publishingService;
 
     public PostSchedulerService(SocialPostRepository postRepository,
                                 NotificationDeliveryService deliveryService,
-                                NotificationRepository notificationRepository) {
+                                NotificationRepository notificationRepository,
+                                SocialPublishingService publishingService) {
         this.postRepository = postRepository;
         this.deliveryService = deliveryService;
         this.notificationRepository = notificationRepository;
+        this.publishingService = publishingService;
     }
 
     /**
@@ -67,8 +71,25 @@ public class PostSchedulerService {
             // 2. Check if scheduled time has arrived -> Auto Publish!
             if (now.isAfter(sched) || now.isEqual(sched)) {
                 log.info("Auto-publishing scheduled post ID {} on {}", post.getId(), post.getPlatform());
+                SocialPublishingService.PublishOutcome outcome = publishingService.publishPost(post);
+                if (outcome.failed()) {
+                    post.setStatus("FAILED");
+                    post.setPublishError(outcome.errorMessage());
+                    postRepository.save(post);
+                    notificationRepository.save(new Notification(
+                            "Auto-Publish Failed",
+                            "Scheduled post on " + post.getPlatform() + " failed: " + outcome.errorMessage(),
+                            "review"
+                    ));
+                    continue;
+                }
+                if (outcome.publishedRemotely()) {
+                    post.setExternalPostId(outcome.externalPostId());
+                    post.setExternalPostUrl(outcome.externalPostUrl());
+                }
                 post.setStatus("PUBLISHED");
                 post.setPublishedAt(now);
+                post.setPublishError(null);
                 if (post.getLikesCount() == null) post.setLikesCount(0L);
                 if (post.getCommentsCount() == null) post.setCommentsCount(0L);
                 if (post.getSharesCount() == null) post.setSharesCount(0L);

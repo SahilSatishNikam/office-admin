@@ -9,6 +9,7 @@ import com.company.office_admin.repository.FollowerHistoryRepository;
 import com.company.office_admin.repository.NotificationRepository;
 import com.company.office_admin.repository.SocialAccountRepository;
 import com.company.office_admin.repository.SocialPostRepository;
+import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Random;
 
 @Service
+@Profile("dev")
 @Transactional
 public class DynamicSimulationService {
 
