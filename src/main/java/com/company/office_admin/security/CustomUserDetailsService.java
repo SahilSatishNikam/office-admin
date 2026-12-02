@@ -30,8 +30,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
         String cleanInput = identifier != null ? identifier.trim() : "";
 
-        // 1. Try exact username lookup first
-        User user = userRepository.findByUsername(cleanInput).orElse(null);
+        // 1. Try case-insensitive username lookup first
+        User user = userRepository.findByUsernameIgnoreCase(cleanInput).orElse(null);
 
         // 2. Fallback: support signing in with Email Address (disambiguating shared emails via active role tab)
         if (user == null && cleanInput.contains("@")) {
