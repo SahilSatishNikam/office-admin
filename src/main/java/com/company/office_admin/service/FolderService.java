@@ -260,7 +260,7 @@ public class FolderService {
         }
         DashboardFolder folder = new DashboardFolder(
                 "Video & Motion Studio",
-                "Instagram Reels, TikToks, YouTube Shorts, motion animations, and video cuts",
+                "Instagram Reels, YouTube Shorts, motion animations, and video cuts",
                 "#8b5cf6",
                 "film"
         );

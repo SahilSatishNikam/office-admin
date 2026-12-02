@@ -204,10 +204,6 @@ public class DashboardService {
             badgeClass = "facebook";
             brandColor = "#1877F2";
             p = "Facebook";
-        } else if (lower.contains("tik")) {
-            badgeClass = "tiktok";
-            brandColor = "#000000";
-            p = "TikTok";
         }
 
         SocialAccount sa = new SocialAccount(
@@ -664,7 +660,7 @@ public class DashboardService {
         List<Map<String, Object>> matchedPages = new ArrayList<>();
         List<Map<String, String>> allPages = List.of(
             Map.of("title", "Dashboard Overview", "url", "/dashboard", "keywords", "dashboard overview metrics home followers engagement analytics posts", "icon", "dashboard"),
-            Map.of("title", "Connected Social Accounts", "url", "/accounts", "keywords", "accounts channels social profiles handles connect link oauth facebook instagram twitter linkedin youtube tiktok", "icon", "accounts"),
+            Map.of("title", "Connected Social Accounts", "url", "/accounts", "keywords", "accounts channels social profiles handles connect link oauth facebook instagram twitter linkedin youtube", "icon", "accounts"),
             Map.of("title", "Content Management", "url", "/content", "keywords", "content posts feed draft published publishing updates caption", "icon", "content"),
             Map.of("title", "Content Calendar", "url", "/calendar", "keywords", "calendar schedule scheduled upcoming timetable dates plan planning", "icon", "calendar"),
             Map.of("title", "Analytics & Insights", "url", "/analytics", "keywords", "analytics performance growth charts audience reach impressions stats", "icon", "analytics"),

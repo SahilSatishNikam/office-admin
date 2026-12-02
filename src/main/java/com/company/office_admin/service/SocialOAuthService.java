@@ -65,14 +65,6 @@ public class SocialOAuthService {
     @Value("${social.youtube.redirect-uri:http://localhost:8080/oauth2/callback/youtube}")
     private String youtubeRedirectUri;
 
-    // TikTok
-    @Value("${social.tiktok.client-id:}")
-    private String tiktokClientId;
-    @Value("${social.tiktok.client-secret:}")
-    private String tiktokClientSecret;
-    @Value("${social.tiktok.redirect-uri:http://localhost:8080/oauth2/callback/tiktok}")
-    private String tiktokRedirectUri;
-
     public SocialOAuthService(SocialAccountRepository accountRepository) {
         this.accountRepository = accountRepository;
         this.restTemplate = new RestTemplate();
@@ -86,7 +78,6 @@ public class SocialOAuthService {
             case "twitter", "x" -> isNotBlank(twitterClientId) && isNotBlank(twitterClientSecret);
             case "facebook" -> isNotBlank(facebookClientId) && isNotBlank(facebookClientSecret);
             case "youtube" -> isNotBlank(youtubeClientId) && isNotBlank(youtubeClientSecret);
-            case "tiktok" -> isNotBlank(tiktokClientId) && isNotBlank(tiktokClientSecret);
             default -> false;
         };
     }
@@ -99,7 +90,6 @@ public class SocialOAuthService {
             case "twitter", "x" -> twitterRedirectUri;
             case "facebook" -> facebookRedirectUri;
             case "youtube" -> youtubeRedirectUri;
-            case "tiktok" -> tiktokRedirectUri;
             default -> "http://localhost:8080/oauth2/callback/" + platform.toLowerCase();
         };
     }
@@ -111,7 +101,6 @@ public class SocialOAuthService {
             case "instagram", "facebook" -> "https://developers.facebook.com/apps/";
             case "twitter", "x" -> "https://developer.x.com/en/portal/dashboard";
             case "youtube" -> "https://console.cloud.google.com/apis/credentials";
-            case "tiktok" -> "https://developers.tiktok.com/";
             default -> "https://developer.example.com";
         };
     }
@@ -162,13 +151,6 @@ public class SocialOAuthService {
                     "&access_type=offline" +
                     "&state=youtube_" + state;
 
-            case "tiktok" -> "https://www.tiktok.com/v2/auth/authorize/?" +
-                    "client_key=" + enc(tiktokClientId) +
-                    "&scope=" + enc("user.info.basic,video.list,video.upload") +
-                    "&response_type=code" +
-                    "&redirect_uri=" + enc(tiktokRedirectUri) +
-                    "&state=tiktok_" + state;
-
             default -> null;
         };
     }
@@ -181,7 +163,6 @@ public class SocialOAuthService {
             case "twitter", "x" -> handleTwitterCallback(code);
             case "facebook" -> handleFacebookCallback(code);
             case "youtube" -> handleYouTubeCallback(code);
-            case "tiktok" -> handleTikTokCallback(code);
             default -> throw new IllegalArgumentException("Unsupported platform: " + platform);
         };
     }
@@ -395,31 +376,6 @@ public class SocialOAuthService {
         } catch (Exception e) {
             log.error("YouTube OAuth failed: {}", e.getMessage(), e);
             throw new RuntimeException("YouTube authentication failed: " + e.getMessage());
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private SocialAccount handleTikTokCallback(String code) {
-        try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
-            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-            body.add("client_key", tiktokClientId);
-            body.add("client_secret", tiktokClientSecret);
-            body.add("code", code);
-            body.add("grant_type", "authorization_code");
-            body.add("redirect_uri", tiktokRedirectUri);
-
-            Map<String, Object> tokenRes = restTemplate.postForObject("https://open.tiktokapis.com/v2/oauth/token/", new HttpEntity<>(body, headers), Map.class);
-            Map<String, Object> data = tokenRes != null ? (Map<String, Object>) tokenRes.get("data") : null;
-            String accessToken = data != null ? (String) data.get("access_token") : null;
-            String openId = data != null ? (String) data.get("open_id") : "tiktok_" + System.currentTimeMillis();
-
-            return saveOAuthAccount("TikTok", "@tiktok_user", "tiktok", "#010101", 0L, 0.0, 0.0, 0, accessToken, openId);
-        } catch (Exception e) {
-            log.error("TikTok OAuth failed: {}", e.getMessage(), e);
-            throw new RuntimeException("TikTok authentication failed: " + e.getMessage());
         }
     }
 

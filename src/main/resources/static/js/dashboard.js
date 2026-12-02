@@ -3208,7 +3208,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // -------------------------------------------------------------------------
-    // Video & Motion Studio: Instagram Reels, TikToks, Shorts, B-Rolls
+    // Video & Motion Studio: Instagram Reels, Shorts, Motion, B-Rolls
     // -------------------------------------------------------------------------
     function initVideoStudio() {
         const videoAssetsGrid = document.getElementById('videoAssetsGrid');

@@ -105,8 +105,6 @@ public class SocialAccount {
             return "https://www.youtube.com/@" + cleanHandle;
         } else if (norm.contains("face")) {
             return "https://www.facebook.com/" + cleanHandle;
-        } else if (norm.contains("tik")) {
-            return "https://www.tiktok.com/@" + cleanHandle;
         }
         return "#";
     }

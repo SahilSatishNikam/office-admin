@@ -83,7 +83,6 @@ public class OAuthController {
             case "twitter", "x" -> "X (Twitter)";
             case "facebook" -> "Facebook";
             case "youtube" -> "YouTube";
-            case "tiktok" -> "TikTok";
             default -> platform;
         };
     }
