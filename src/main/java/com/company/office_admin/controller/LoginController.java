@@ -24,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 
 @Controller
@@ -69,23 +70,24 @@ public class LoginController {
                                         HttpServletRequest request,
                                         RedirectAttributes redirectAttributes) {
         String cleanEmail = email != null ? email.trim().toLowerCase() : "";
-        Optional<User> userOpt = userRepository.findByEmail(cleanEmail);
+        List<User> matchingUsers = userRepository.findAllByEmailIgnoreCase(cleanEmail);
 
-        if (userOpt.isPresent()) {
-            User user = userOpt.get();
-            byte[] tokenBytes = new byte[32];
-            new SecureRandom().nextBytes(tokenBytes);
-            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
-
-            user.setResetToken(token);
-            user.setResetTokenExpiresAt(LocalDateTime.now().plusMinutes(30));
-            userRepository.save(user);
-
+        if (!matchingUsers.isEmpty()) {
             String baseUrl = request.getScheme() + "://" + request.getServerName()
                     + ((request.getServerPort() == 80 || request.getServerPort() == 443) ? "" : ":" + request.getServerPort());
-            String resetUrl = baseUrl + "/reset-password?token=" + token;
 
-            sendResetEmail(user.getEmail(), user.getFullName(), resetUrl);
+            for (User user : matchingUsers) {
+                byte[] tokenBytes = new byte[32];
+                new SecureRandom().nextBytes(tokenBytes);
+                String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+
+                user.setResetToken(token);
+                user.setResetTokenExpiresAt(LocalDateTime.now().plusMinutes(30));
+                userRepository.save(user);
+
+                String resetUrl = baseUrl + "/reset-password?token=" + token;
+                sendResetEmail(user.getEmail(), user.getFullName() + " (" + user.getUsername() + ")", resetUrl);
+            }
         }
 
         // Always return neutral confirmation to prevent email enumeration

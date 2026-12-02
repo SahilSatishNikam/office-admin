@@ -75,11 +75,13 @@ public class DataInitializer implements CommandLineRunner {
      * Existing user passwords, emails, and roles are never overwritten on restart.
      */
     private void seedInitialUsersIfMissing() {
-        // 1. Bootstrap Master Admin only if missing
+        // 1. Bootstrap Master Admin if missing
         if (userRepository.findByUsername(adminUsername).isEmpty() && userRepository.count() == 0) {
             String rawPassword = adminPassword;
             boolean generated = false;
-            if (rawPassword == null || rawPassword.isBlank()) {
+            if ((rawPassword == null || rawPassword.isBlank()) && seedDemoUsers) {
+                rawPassword = "admin123";
+            } else if (rawPassword == null || rawPassword.isBlank()) {
                 rawPassword = generateSecureBootstrapPassword();
                 generated = true;
             }
@@ -107,25 +109,28 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
 
-        // 2. Optional demo team roles (enabled only in dev profile, disabled in production)
-        if (!seedDemoUsers) {
-            return;
-        }
+        // 2. Initialize team workspace accounts when explicitly configured OR when seedDemoUsers=true (dev profile)
+        createUserIfMissing(designerUsername, resolvePassword(designerPassword, "designer123"), "Graphic Designer", designerEmail, "ROLE_GRAPHIC_DESIGNER", "GD");
+        createUserIfMissing(videoUsername, resolvePassword(videoPassword, "video123"), "Video & Motion Designer", videoEmail, "ROLE_VIDEO_DESIGNER", "VD");
+        createUserIfMissing(creatorUsername, resolvePassword(creatorPassword, "creator123"), "Content Creator", creatorEmail, "ROLE_CREATOR", "CC");
+    }
 
-        createUserIfMissing(designerUsername, designerPassword, "Graphic Designer", designerEmail, "ROLE_GRAPHIC_DESIGNER", "GD");
-        createUserIfMissing(videoUsername, videoPassword, "Video & Motion Designer", videoEmail, "ROLE_VIDEO_DESIGNER", "VD");
-        createUserIfMissing(creatorUsername, creatorPassword, "Content Creator", creatorEmail, "ROLE_CREATOR", "CC");
+    private String resolvePassword(String configuredPassword, String devFallback) {
+        if (configuredPassword != null && !configuredPassword.isBlank()) {
+            return configuredPassword;
+        }
+        return seedDemoUsers ? devFallback : null;
     }
 
     private void createUserIfMissing(String username, String rawPassword, String fullName, String email, String role, String initials) {
         if (rawPassword == null || rawPassword.isBlank()) {
             return;
         }
-        if (userRepository.findByUsername(username).isEmpty() && userRepository.findByEmail(email).isEmpty()) {
+        if (userRepository.findByUsername(username).isEmpty()) {
             User user = new User(username, passwordEncoder.encode(rawPassword), fullName, email, role, initials);
             user.setEnabled(true);
             userRepository.save(user);
-            log.info("Initialized team workspace account '{}' ({}).", username, role);
+            log.info("Initialized workspace account '{}' ({} / {}).", username, email, role);
         }
     }
 

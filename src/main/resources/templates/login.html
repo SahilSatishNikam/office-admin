@@ -778,9 +778,10 @@
 
         <!-- Login Form -->
         <form th:action="@{/login}" method="post" id="loginForm">
-            <!-- Username Field -->
+            <input type="hidden" name="selectedRole" id="selectedRoleInput" value="admin">
+            <!-- Username / Email Field -->
             <div class="form-group">
-                <label for="usernameInput" class="form-label">Username</label>
+                <label for="usernameInput" class="form-label">Username or Email</label>
                 <div class="input-wrapper">
                     <span class="input-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -788,7 +789,7 @@
                             <circle cx="12" cy="7" r="4"></circle>
                         </svg>
                     </span>
-                    <input type="text" id="usernameInput" name="username" class="form-input" placeholder="e.g. admin"
+                    <input type="text" id="usernameInput" name="username" class="form-input" placeholder="Username or email"
                         required autofocus autocomplete="username">
                 </div>
             </div>
@@ -874,25 +875,25 @@
             // Credentials are never embedded or auto-filled in client code.
             const roleConfig = {
                 admin: {
-                    placeholder: 'Enter admin username',
+                    placeholder: 'Enter admin username or email',
                     btnText: 'Sign In as Admin',
                     btnGradient: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
                     btnShadow: '0 4px 14px rgba(79, 70, 229, 0.35)'
                 },
                 graphics: {
-                    placeholder: 'Enter graphic designer username',
+                    placeholder: 'Enter graphic designer username or email',
                     btnText: 'Sign In as Graphic Designer',
                     btnGradient: 'linear-gradient(135deg, #db2777 0%, #ec4899 100%)',
                     btnShadow: '0 4px 14px rgba(236, 72, 153, 0.35)'
                 },
                 video: {
-                    placeholder: 'Enter video designer username',
+                    placeholder: 'Enter video designer username or email',
                     btnText: 'Sign In as Video Designer',
                     btnGradient: 'linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%)',
                     btnShadow: '0 4px 14px rgba(139, 92, 246, 0.35)'
                 },
                 creator: {
-                    placeholder: 'Enter creator username',
+                    placeholder: 'Enter creator username or email',
                     btnText: 'Sign In as Creator',
                     btnGradient: 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
                     btnShadow: '0 4px 14px rgba(249, 115, 22, 0.35)'
@@ -902,6 +903,9 @@
             function selectRole(role, focusField = false) {
                 const config = roleConfig[role];
                 if (!config) return;
+
+                const selectedRoleInput = document.getElementById('selectedRoleInput');
+                if (selectedRoleInput) selectedRoleInput.value = role;
 
                 // Update active tab buttons
                 document.querySelectorAll('.role-tab-btn').forEach(btn => {

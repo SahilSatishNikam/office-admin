@@ -17,7 +17,6 @@ CREATE TABLE IF NOT EXISTS users (
     sms_notifications_enabled BOOLEAN,
     username VARCHAR(255) NOT NULL,
     PRIMARY KEY (id),
-    CONSTRAINT uk_users_email UNIQUE (email),
     CONSTRAINT uk_users_username UNIQUE (username)
 );
 

@@ -85,13 +85,6 @@ public class SettingsController {
             return "redirect:/settings";
         }
 
-        // Check if new email is already taken by another user
-        Optional<User> existingEmail = userRepository.findByEmail(cleanEmail);
-        if (existingEmail.isPresent() && !existingEmail.get().getId().equals(user.getId())) {
-            redirectAttributes.addFlashAttribute("profileError", "Email address '" + cleanEmail + "' is already in use by another user.");
-            return "redirect:/settings";
-        }
-
         boolean usernameChanged = !user.getUsername().equalsIgnoreCase(cleanUsername);
 
         user.setUsername(cleanUsername);
@@ -204,11 +197,6 @@ public class SettingsController {
 
         if (userRepository.existsByUsername(cleanUsername)) {
             redirectAttributes.addFlashAttribute("userCreateError", "Username '" + cleanUsername + "' is already taken.");
-            return "redirect:/settings";
-        }
-
-        if (userRepository.existsByEmail(cleanEmail)) {
-            redirectAttributes.addFlashAttribute("userCreateError", "Email '" + cleanEmail + "' is already registered.");
             return "redirect:/settings";
         }
 
