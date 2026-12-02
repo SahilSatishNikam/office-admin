@@ -697,6 +697,23 @@
             <p class="brand-tagline">Enterprise Social Media & Performance Suite</p>
         </div>
 
+        <!-- Locked Account Notification -->
+        <div th:if="${param.locked}" class="alert-box alert-danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Too many failed sign-in attempts. Account temporarily locked for 15 minutes.</span>
+        </div>
+
+        <!-- Password Reset Success Notification -->
+        <div th:if="${param.reset}" class="alert-box alert-success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Password updated successfully. You may now sign in.</span>
+        </div>
+
         <!-- Error Notification -->
         <div th:if="${param.error}" class="alert-box alert-danger">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -805,6 +822,7 @@
                     <input type="checkbox" name="remember-me" id="rememberMe">
                     <span>Keep me signed in</span>
                 </label>
+                <a th:href="@{/forgot-password}" style="font-size: 0.84rem; font-weight: 600; color: var(--primary); text-decoration: none;">Forgot password?</a>
             </div>
 
             <!-- Submit Button -->
@@ -853,38 +871,35 @@
             }
 
             // Role Configuration Matrix (1. Admin, 2. Graphics, 3. Video, 4. Creator)
+            // Credentials are never embedded or auto-filled in client code.
             const roleConfig = {
                 admin: {
-                    username: 'admin',
-                    password: 'admin123',
+                    placeholder: 'Enter admin username',
                     btnText: 'Sign In as Admin',
                     btnGradient: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
                     btnShadow: '0 4px 14px rgba(79, 70, 229, 0.35)'
                 },
                 graphics: {
-                    username: 'designer',
-                    password: 'designer123',
+                    placeholder: 'Enter graphic designer username',
                     btnText: 'Sign In as Graphic Designer',
                     btnGradient: 'linear-gradient(135deg, #db2777 0%, #ec4899 100%)',
                     btnShadow: '0 4px 14px rgba(236, 72, 153, 0.35)'
                 },
                 video: {
-                    username: 'videodesigner',
-                    password: 'video123',
+                    placeholder: 'Enter video designer username',
                     btnText: 'Sign In as Video Designer',
                     btnGradient: 'linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%)',
                     btnShadow: '0 4px 14px rgba(139, 92, 246, 0.35)'
                 },
                 creator: {
-                    username: 'creator',
-                    password: 'creator123',
+                    placeholder: 'Enter creator username',
                     btnText: 'Sign In as Creator',
                     btnGradient: 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
                     btnShadow: '0 4px 14px rgba(249, 115, 22, 0.35)'
                 }
             };
 
-            function selectRole(role, fillFields = true) {
+            function selectRole(role, focusField = false) {
                 const config = roleConfig[role];
                 if (!config) return;
 
@@ -895,10 +910,9 @@
                     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
                 });
 
-                // Prepopulate inputs if fillFields is true
-                if (fillFields) {
-                    if (usernameInput) usernameInput.value = config.username;
-                    if (passwordInput) passwordInput.value = config.password;
+                if (usernameInput) {
+                    usernameInput.placeholder = config.placeholder;
+                    if (focusField) usernameInput.focus();
                 }
 
                 // Update Submit Button styling and label
@@ -918,17 +932,8 @@
                 });
             });
 
-            // Initialize default role
-            const hasError = window.location.search.includes('error');
-            if (usernameInput && usernameInput.value) {
-                const val = usernameInput.value.toLowerCase().trim();
-                if (val === 'designer' || val === 'graphics') selectRole('graphics', false);
-                else if (val === 'videodesigner' || val === 'video') selectRole('video', false);
-                else if (val === 'creator') selectRole('creator', false);
-                else selectRole('admin', false);
-            } else if (!hasError) {
-                selectRole('admin', true);
-            }
+            // Initialize default role styling without auto-filling credentials
+            selectRole('admin', false);
         });
     </script>
 </body>

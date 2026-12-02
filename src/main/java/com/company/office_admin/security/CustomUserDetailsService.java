@@ -14,9 +14,12 @@ import java.util.Collections;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttemptService;
 
-    public CustomUserDetailsService(UserRepository userRepository) {
+    public CustomUserDetailsService(UserRepository userRepository,
+                                    LoginAttemptService loginAttemptService) {
         this.userRepository = userRepository;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Override
@@ -32,13 +35,16 @@ public class CustomUserDetailsService implements UserDetailsService {
             role = "ROLE_" + role.toUpperCase().trim().replace(" ", "_");
         }
 
+        boolean accountNonLocked = !loginAttemptService.isBlocked(cleanUsername);
+
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),
                 user.isEnabled(),
-                true, true, true,
+                true,
+                true,
+                accountNonLocked,
                 Collections.singletonList(new SimpleGrantedAuthority(role))
         );
     }
 }
-

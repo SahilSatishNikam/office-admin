@@ -43,9 +43,11 @@ public class SocialAccount {
     @Column(name = "oauth_connected")
     private Boolean oauthConnected = false;
 
+    @Convert(converter = com.company.office_admin.security.TokenEncryptorConverter.class)
     @Column(name = "access_token", columnDefinition = "TEXT")
     private String accessToken;
 
+    @Convert(converter = com.company.office_admin.security.TokenEncryptorConverter.class)
     @Column(name = "refresh_token", columnDefinition = "TEXT")
     private String refreshToken;
 
