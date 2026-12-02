@@ -1,5 +1,6 @@
 package com.company.office_admin.service;
 
+import com.company.office_admin.dto.FolderRecordDto;
 import com.company.office_admin.entity.Notification;
 import com.company.office_admin.entity.SocialPost;
 import com.company.office_admin.repository.NotificationRepository;
@@ -21,9 +22,14 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class NotificationDeliveryService {
@@ -42,6 +48,12 @@ public class NotificationDeliveryService {
 
     @Value("${app.notifications.email.default-recipient:admin@company.com}")
     private String defaultEmail;
+
+    @Value("${app.notifications.email.graphic-recipient:}")
+    private String graphicEmail;
+
+    @Value("${app.notifications.email.graphic-keywords:carousel,banner,thumbnail,image,graphic,infographic,visual,design}")
+    private String graphicKeywords;
 
     @Value("${app.notifications.sms.enabled:true}")
     private boolean smsEnabled;
@@ -76,12 +88,60 @@ public class NotificationDeliveryService {
                 .build();
     }
 
+    public String getDefaultEmail() {
+        return defaultEmail;
+    }
+
+    public String getGraphicEmail() {
+        return graphicEmail;
+    }
+
+    /**
+     * Determines whether a social post pertains specifically to visual/graphic design work
+     * (carousels, banners, thumbnails, images, infographics).
+     */
+    public boolean isGraphicSpecificPost(SocialPost post) {
+        if (post == null) return false;
+        String mediaType = post.getMediaType() != null ? post.getMediaType().toLowerCase() : "";
+        if (mediaType.isBlank()) return false;
+
+        List<String> keywords = Arrays.stream((graphicKeywords != null ? graphicKeywords : "").split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .toList();
+
+        return keywords.stream().anyMatch(mediaType::contains);
+    }
+
+    /**
+     * Resolves notification recipients:
+     * - defaultEmail (all notifications: codemetric28@gmail.com) is always included.
+     * - graphicEmail (specific graphic notifications: graphic@codemetric.in) is included only when graphic-relevant.
+     */
+    public List<String> resolveEmailRecipients(SocialPost post, boolean forceGraphic) {
+        Set<String> recipients = new LinkedHashSet<>();
+        if (defaultEmail != null && !defaultEmail.isBlank()) {
+            recipients.add(defaultEmail.trim());
+        }
+        if (post != null && post.getRecipientEmail() != null && !post.getRecipientEmail().isBlank()) {
+            String custom = post.getRecipientEmail().trim();
+            // Do not route non-graphic posts to graphicEmail even if pasted as recipient unless forceGraphic/isGraphicSpecificPost
+            if (graphicEmail == null || graphicEmail.isBlank() || !custom.equalsIgnoreCase(graphicEmail.trim()) || forceGraphic || isGraphicSpecificPost(post)) {
+                recipients.add(custom);
+            }
+        }
+        if (graphicEmail != null && !graphicEmail.isBlank() && (forceGraphic || isGraphicSpecificPost(post))) {
+            recipients.add(graphicEmail.trim());
+        }
+        return new ArrayList<>(recipients);
+    }
+
     /**
      * Dispatches immediate confirmation when a post is scheduled.
      */
     public void sendPostScheduledConfirmation(SocialPost post) {
-        String targetEmail = (post.getRecipientEmail() != null && !post.getRecipientEmail().isBlank())
-                ? post.getRecipientEmail() : defaultEmail;
+        List<String> targetEmails = resolveEmailRecipients(post, false);
         String targetPhone = (post.getRecipientPhone() != null && !post.getRecipientPhone().isBlank())
                 ? post.getRecipientPhone() : defaultPhone;
 
@@ -103,7 +163,9 @@ public class NotificationDeliveryService {
                     post.getReminderMinutesBefore() != null ? post.getReminderMinutesBefore() : 15,
                     false
             );
-            sendEmail(targetEmail, subject, htmlBody);
+            for (String email : targetEmails) {
+                sendEmail(email, subject, htmlBody);
+            }
         }
 
         // 2. Send SMS / Mobile Message confirmation
@@ -119,8 +181,7 @@ public class NotificationDeliveryService {
      * Dispatches upcoming reminder before publication.
      */
     public void sendPostUpcomingReminder(SocialPost post, int minutesRemaining) {
-        String targetEmail = (post.getRecipientEmail() != null && !post.getRecipientEmail().isBlank())
-                ? post.getRecipientEmail() : defaultEmail;
+        List<String> targetEmails = resolveEmailRecipients(post, false);
         String targetPhone = (post.getRecipientPhone() != null && !post.getRecipientPhone().isBlank())
                 ? post.getRecipientPhone() : defaultPhone;
 
@@ -139,7 +200,9 @@ public class NotificationDeliveryService {
                     minutesRemaining,
                     true
             );
-            sendEmail(targetEmail, subject, htmlBody);
+            for (String email : targetEmails) {
+                sendEmail(email, subject, htmlBody);
+            }
         }
 
         // 2. Send SMS reminder
@@ -148,6 +211,96 @@ public class NotificationDeliveryService {
                     + truncate(post.getTitle(), 32) + "\" goes live in " + minutesRemaining + "m (" + scheduledTime + ").";
             sendSms(targetPhone, msg);
         }
+    }
+
+    /**
+     * Dispatches notification when a post is published (live or auto-published).
+     */
+    public void sendPostPublishedNotification(SocialPost post, boolean autoPublished) {
+        if (!Boolean.TRUE.equals(post.getRemindEmail())) return;
+        List<String> targetEmails = resolveEmailRecipients(post, false);
+        String headline = autoPublished ? "Scheduled Post Auto-Published" : "Post Published Live";
+        String subject = (autoPublished ? "🚀 Auto-Published: " : "🚀 Live on ") + post.getPlatform() + " - " + truncate(post.getTitle(), 40);
+        String htmlBody = buildEmailHtml(
+                headline,
+                "Your content is now live on <strong>" + post.getPlatform() + "</strong> (" + (post.getMediaType() != null ? post.getMediaType() : "Update") + ").",
+                post.getTitle(),
+                post.getCaption(),
+                post.getPlatform(),
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a")),
+                0,
+                false
+        );
+        for (String email : targetEmails) {
+            sendEmail(email, subject, htmlBody);
+        }
+    }
+
+    /**
+     * Dispatches notification when a draft is submitted for review.
+     */
+    public void sendPostSubmittedForReviewNotification(SocialPost post) {
+        List<String> targetEmails = resolveEmailRecipients(post, false);
+        String subject = "📝 Review Requested: " + post.getPlatform() + " - " + truncate(post.getTitle(), 40);
+        String htmlBody = buildEmailHtml(
+                "Post Submitted for Review",
+                "A new draft for <strong>" + post.getPlatform() + "</strong> requires Admin review.",
+                post.getTitle(),
+                post.getCaption(),
+                post.getPlatform(),
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a")),
+                0,
+                true
+        );
+        for (String email : targetEmails) {
+            sendEmail(email, subject, htmlBody);
+        }
+    }
+
+    /**
+     * Dispatches notification when a Graphic Studio asset is created/updated.
+     * Delivered to both defaultEmail (all notifications) and graphicEmail (graphic-specific notifications).
+     */
+    public void sendGraphicAssetNotification(FolderRecordDto record) {
+        if (record == null) return;
+        Set<String> recipients = new LinkedHashSet<>();
+        if (defaultEmail != null && !defaultEmail.isBlank()) recipients.add(defaultEmail.trim());
+        if (graphicEmail != null && !graphicEmail.isBlank()) recipients.add(graphicEmail.trim());
+
+        String subject = "🎨 Graphic Studio Update: " + truncate(record.getTitle(), 45);
+        String htmlBody = buildEmailHtml(
+                "Graphic Studio Asset Added",
+                "A new creative asset was added to <strong>Graphic Studio</strong> (" + (record.getBadge() != null ? record.getBadge() : "Asset") + ").",
+                record.getTitle(),
+                record.getContent() != null ? record.getContent() : (record.getSubtitle() != null ? record.getSubtitle() : ""),
+                "Graphic Studio",
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a")),
+                0,
+                false
+        );
+        for (String email : recipients) {
+            sendEmail(email, subject, htmlBody);
+        }
+    }
+
+    /**
+     * Dispatches general studio activity notifications (Video Studio, Creator Studio)
+     * strictly to defaultEmail (all notifications) without spamming graphicEmail.
+     */
+    public void sendStudioActivityNotification(String studioName, FolderRecordDto record) {
+        if (record == null || defaultEmail == null || defaultEmail.isBlank()) return;
+        String subject = "📌 " + studioName + " Update: " + truncate(record.getTitle(), 45);
+        String htmlBody = buildEmailHtml(
+                studioName + " Update",
+                "New item saved in <strong>" + studioName + "</strong> (" + (record.getBadge() != null ? record.getBadge() : "Item") + ").",
+                record.getTitle(),
+                record.getContent() != null ? record.getContent() : (record.getSubtitle() != null ? record.getSubtitle() : ""),
+                studioName,
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a")),
+                0,
+                false
+        );
+        sendEmail(defaultEmail.trim(), subject, htmlBody);
     }
 
     /**

@@ -1,7 +1,9 @@
 package com.company.office_admin;
 
+import com.company.office_admin.entity.SocialPost;
 import com.company.office_admin.security.LoginAttemptService;
 import com.company.office_admin.security.TokenEncryptorConverter;
+import com.company.office_admin.service.NotificationDeliveryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -31,6 +35,9 @@ class OfficeAdminApplicationTests {
 
 	@Autowired
 	private LoginAttemptService loginAttemptService;
+
+	@Autowired
+	private NotificationDeliveryService notificationDeliveryService;
 
 	private MockMvc mockMvc;
 
@@ -99,5 +106,37 @@ class OfficeAdminApplicationTests {
 				.andExpect(status().isForbidden());
 		mockMvc.perform(get("/api/folders/graphics"))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	void notificationRoutingSendsAllToPrimaryAndOnlyGraphicSpecificToDesigner() {
+		String allEmail = notificationDeliveryService.getDefaultEmail();
+		String graphicEmail = notificationDeliveryService.getGraphicEmail();
+		assertNotNull(allEmail);
+		assertFalse(allEmail.isBlank());
+
+		SocialPost carouselPost = new SocialPost();
+		carouselPost.setMediaType("Carousel");
+		List<String> graphicRecipients = notificationDeliveryService.resolveEmailRecipients(carouselPost, false);
+		assertTrue(graphicRecipients.contains(allEmail));
+		if (graphicEmail != null && !graphicEmail.isBlank()) {
+			assertTrue(graphicRecipients.contains(graphicEmail));
+		}
+
+		SocialPost videoPost = new SocialPost();
+		videoPost.setMediaType("Video");
+		List<String> videoRecipients = notificationDeliveryService.resolveEmailRecipients(videoPost, false);
+		assertTrue(videoRecipients.contains(allEmail));
+		if (graphicEmail != null && !graphicEmail.isBlank()) {
+			assertFalse(videoRecipients.contains(graphicEmail));
+		}
+
+		SocialPost threadPost = new SocialPost();
+		threadPost.setMediaType("Thread");
+		List<String> threadRecipients = notificationDeliveryService.resolveEmailRecipients(threadPost, false);
+		assertTrue(threadRecipients.contains(allEmail));
+		if (graphicEmail != null && !graphicEmail.isBlank()) {
+			assertFalse(threadRecipients.contains(graphicEmail));
+		}
 	}
 }

@@ -6,6 +6,7 @@ import com.company.office_admin.dto.FolderDto;
 import com.company.office_admin.dto.FolderRecordDto;
 import com.company.office_admin.entity.DashboardFolder;
 import com.company.office_admin.service.FolderService;
+import com.company.office_admin.service.NotificationDeliveryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,9 +18,11 @@ import java.util.Map;
 public class FolderApiController {
 
     private final FolderService folderService;
+    private final NotificationDeliveryService deliveryService;
 
-    public FolderApiController(FolderService folderService) {
+    public FolderApiController(FolderService folderService, NotificationDeliveryService deliveryService) {
         this.folderService = folderService;
+        this.deliveryService = deliveryService;
     }
 
     @GetMapping
@@ -50,7 +53,10 @@ public class FolderApiController {
             request.setItemType("GRAPHIC_ASSET");
         }
         return folderService.addRecord(folder.getId(), request)
-                .map(ResponseEntity::ok)
+                .map(saved -> {
+                    deliveryService.sendGraphicAssetNotification(saved);
+                    return ResponseEntity.ok(saved);
+                })
                 .orElse(ResponseEntity.badRequest().build());
     }
 
@@ -71,7 +77,10 @@ public class FolderApiController {
             request.setItemType("VIDEO_ASSET");
         }
         return folderService.addRecord(folder.getId(), request)
-                .map(ResponseEntity::ok)
+                .map(saved -> {
+                    deliveryService.sendStudioActivityNotification("Video & Motion Studio", saved);
+                    return ResponseEntity.ok(saved);
+                })
                 .orElse(ResponseEntity.badRequest().build());
     }
 
@@ -92,7 +101,10 @@ public class FolderApiController {
             request.setItemType("CREATOR_DRAFT");
         }
         return folderService.addRecord(folder.getId(), request)
-                .map(ResponseEntity::ok)
+                .map(saved -> {
+                    deliveryService.sendStudioActivityNotification("Creator Studio", saved);
+                    return ResponseEntity.ok(saved);
+                })
                 .orElse(ResponseEntity.badRequest().build());
     }
 

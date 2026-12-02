@@ -251,6 +251,11 @@
                             <span th:text="${notificationSuccess}"></span>
                         </div>
 
+                        <div style="padding: 12px 14px; background: rgba(79, 70, 229, 0.06); border: 1px solid rgba(79, 70, 229, 0.2); border-radius: var(--radius-md); margin-bottom: 16px; font-size: 12.5px; line-height: 1.6;">
+                            <div><strong>All Notifications:</strong> <span th:text="${allNotificationsEmail != null and !allNotificationsEmail.isEmpty() ? allNotificationsEmail : 'Not configured'}">codemetric28@gmail.com</span></div>
+                            <div><strong>Graphic-Specific Only:</strong> <span th:text="${graphicNotificationsEmail != null and !graphicNotificationsEmail.isEmpty() ? graphicNotificationsEmail : 'Not configured'}">graphic@codemetric.in</span> <span style="color: var(--text-muted);">(Graphic Studio, Carousels, Banners, Thumbnails, Images)</span></div>
+                        </div>
+
                         <form th:action="@{/settings/notifications}" method="post">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 

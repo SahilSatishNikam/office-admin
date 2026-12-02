@@ -3,6 +3,7 @@ package com.company.office_admin.controller;
 import com.company.office_admin.entity.User;
 import com.company.office_admin.repository.UserRepository;
 import com.company.office_admin.security.CustomUserDetailsService;
+import com.company.office_admin.service.NotificationDeliveryService;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,13 +24,16 @@ public class SettingsController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final CustomUserDetailsService userDetailsService;
+    private final NotificationDeliveryService deliveryService;
 
     public SettingsController(UserRepository userRepository,
                               PasswordEncoder passwordEncoder,
-                              CustomUserDetailsService userDetailsService) {
+                              CustomUserDetailsService userDetailsService,
+                              NotificationDeliveryService deliveryService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
+        this.deliveryService = deliveryService;
     }
 
     @GetMapping
@@ -45,6 +49,8 @@ public class SettingsController {
         model.addAttribute("activeMenu", "settings");
         model.addAttribute("user", currentUser);
         model.addAttribute("allUsers", allUsers);
+        model.addAttribute("allNotificationsEmail", deliveryService.getDefaultEmail());
+        model.addAttribute("graphicNotificationsEmail", deliveryService.getGraphicEmail());
 
         return "settings";
     }

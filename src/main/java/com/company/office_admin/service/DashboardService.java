@@ -506,12 +506,14 @@ public class DashboardService {
             SocialPost saved = postRepository.save(post);
             createdPosts.add(saved);
 
-            // Record a live dynamic notification in database
+            // Record a live dynamic notification in database & dispatch email routing
             if ("PUBLISHED".equals(status)) {
                 incrementAccountPostsCount(platformClass);
                 notificationRepository.save(new Notification("New Post Published", "Your post on " + platform + " is now live.", "trend"));
+                deliveryService.sendPostPublishedNotification(saved, false);
             } else if ("IN_REVIEW".equals(status)) {
                 notificationRepository.save(new Notification("Post In Review", "Draft for " + platform + " submitted for admin approval.", "review"));
+                deliveryService.sendPostSubmittedForReviewNotification(saved);
             } else if ("SCHEDULED".equals(status)) {
                 notificationRepository.save(new Notification("Post Queued", "Post queued for " + platform + " on " + saved.getFormattedScheduledDate(), "schedule"));
                 // Dispatch instant confirmation alert via Email & SMS/MSG
@@ -539,6 +541,7 @@ public class DashboardService {
             incrementAccountPostsCount(post.getPlatformClass());
 
             notificationRepository.save(new Notification("Post Published", "Scheduled post on " + post.getPlatform() + " published successfully.", "trend"));
+            deliveryService.sendPostPublishedNotification(post, false);
             return true;
         }
         return false;

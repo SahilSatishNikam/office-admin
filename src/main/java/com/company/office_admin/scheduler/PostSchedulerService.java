@@ -81,6 +81,7 @@ public class PostSchedulerService {
                         "Scheduled post on " + post.getPlatform() + " (\"" + truncate(post.getTitle(), 35) + "\") is now live.",
                         "trend"
                 ));
+                deliveryService.sendPostPublishedNotification(post, true);
             }
         }
     }
